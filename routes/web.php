@@ -13,6 +13,23 @@ Route::get('/', function () {
 Route::get('/login', [LoginController::class, 'showLoginForm'])
     ->name('login');
 
+Route::get('/login/manajer', function () {
+    return view('auth.login-manajer');
+})->name('login.manajer');
+
+Route::get('/login/kasir', function (){
+    return view('auth.login-kasir');
+})->name('login.kasir');
+
+Route::post('/login/manajer', [LoginController::class, 'login'])
+    ->defaults('expectedRole', 'manajer')
+    ->name('login.manajer.process');
+
+
+Route::post('/login/kasir', [LoginController::class, 'login'])
+    ->defaults('expectedRole', 'kasir')
+    ->name('login.kasir.process');
+
 Route::post('/login', [LoginController::class, 'login'])
     ->name('login.process');
 

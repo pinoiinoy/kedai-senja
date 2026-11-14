@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-
-// Menggunakan fitur autentikasi bawaan Laravel
 use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
@@ -24,7 +22,9 @@ class LoginController extends Controller
      */
     public function login(Request $request)
     {
-        // Memeriksa apakah email dan password sudah diisi dengan benar
+
+        $expectedRole = $request->Route('expectedRole'); 
+
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
@@ -41,18 +41,15 @@ class LoginController extends Controller
         // Mengambil data pengguna yang berhasil login
         $user = Auth::user();
 
-        // Memeriksa apakah pengguna memiliki role kasir atau manajer
-        if (!in_array($user->role, ['kasir', 'manajer'], true)) {
-            // Mengeluarkan pengguna jika rolenya bukan kasir atau manajer
+        
+         if (
+            !in_array($user->role, ['kasir', 'manajer'], true) ||
+            ($expectedRole !== null && $user->role !== $expectedRole)
+        ) {
+          
             Auth::logout();
-
-            // Menghapus session lama untuk menjaga keamanan
             $request->session()->invalidate();
-
-            // Membuat token CSRF baru
             $request->session()->regenerateToken();
-
-            // Mengembalikan pengguna ke halaman login dengan pesan kesalahan
             return back()->withErrors([
                 'email' => 'Akun ini tidak memiliki akses ke website staf.',
             ])->onlyInput('email');
@@ -65,11 +62,9 @@ class LoginController extends Controller
         if ($user->role === 'manajer') {
             return redirect('/manajer/dashboard');
         }
-
-        // Mengarahkan kasir ke dashboard kasir
-        if ($user->role === 'kasir') {
+       
             return redirect('/kasir/dashboard');
-        }
+        
     }
 
     /**
