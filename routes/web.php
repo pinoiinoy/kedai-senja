@@ -4,53 +4,52 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Manajer\DashboardController;
 
-// Route untuk menampilkan halaman utama
+// Halaman utama
 Route::get('/', function () {
     return view('welcome');
 });
 
-// Route GET untuk menampilkan halaman login umum
+// Login umum
 Route::get('/login', [LoginController::class, 'showLoginForm'])
     ->name('login');
 
-// Route GET untuk halaman login Manajer
+// Halaman login Manajer
 Route::get('/login/manajer', function () {
     return view('auth.login-manajer');
 })->name('login.manajer');
 
-// Route GET untuk halaman login Kasir
+// Halaman login Kasir
 Route::get('/login/kasir', function () {
     return view('auth.login-kasir');
 })->name('login.kasir');
 
-// Route POST untuk memproses login Manajer
+// Proses login Manajer
 Route::post('/login/manajer', [LoginController::class, 'login'])
     ->defaults('expectedRole', 'manajer')
     ->name('login.manajer.process');
 
-// Route POST untuk memproses login Kasir
+// Proses login Kasir
 Route::post('/login/kasir', [LoginController::class, 'login'])
     ->defaults('expectedRole', 'kasir')
     ->name('login.kasir.process');
 
-// Route POST untuk login umum
+// Proses login umum
 Route::post('/login', [LoginController::class, 'login'])
     ->name('login.process');
 
-// Route untuk logout
+// Logout
 Route::post('/logout', [LoginController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Route sementara untuk menguji login Manajer
-Route::get('/manajer/dashboard', function () {
-    abort_unless(Auth::user()?->role === 'manajer', 403);
+// Dashboard Manajer
+Route::get('/manajer/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.dashboard');
 
-    return 'Login Manajer berhasil!';
-})->middleware('auth');
-
-// Route sementara untuk menguji login Kasir
+// Dashboard Kasir
 Route::get('/kasir/dashboard', function () {
     abort_unless(Auth::user()?->role === 'kasir', 403);
 
