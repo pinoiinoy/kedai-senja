@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class DetailPesanan extends Model
+{
+ protected $table = 'detail_pesanan';
+
+protected $primaryKey = 'id_detail_pesanan';
+
+protected $fillable = [
+        'id_pesanan',
+        'id_menu',
+        'nama_menu',
+        'harga_satuan',
+        'jumlah',
+        'subtotal',
+    ];
+
+    public function pesanan(): BelongsTo
+    {
+        return $this->belongsTo(
+            Pesanan::class,
+            'id_pesanan',
+            'id_pesanan'
+        );
+    }
+
+    public function menu(): BelongsTo
+    {
+        return $this->belongsTo(
+            Menu::class,
+            'id_menu',
+            'id_menu'
+        );
+    }
+}
