@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -53,5 +52,6 @@ Route::get('/manajer/dashboard', [DashboardController::class, 'index'])
 Route::get('/kasir/dashboard', function () {
     abort_unless(Auth::user()?->role === 'kasir', 403);
 
-    return 'Login Kasir berhasil!';
-})->middleware('auth');
+    return view('kasir.dashboard');
+})->middleware('auth')->name('kasir.dashboard');
+
