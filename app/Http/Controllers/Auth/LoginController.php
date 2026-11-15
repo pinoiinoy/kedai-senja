@@ -72,6 +72,7 @@ class LoginController extends Controller
      */
     public function logout(Request $request)
     {
+        $role = $request->user()?->role;
         // Mengeluarkan pengguna dari sistem
         Auth::logout();
 
@@ -80,6 +81,15 @@ class LoginController extends Controller
 
         // Membuat token CSRF baru untuk keamanan
         $request->session()->regenerateToken();
+
+        if ($role === 'manajer') {
+            return redirect()->route('login.manajer');
+
+        }
+
+        if ($role === 'kasir') {
+            return redirect()->route('login.kasir');
+        }
 
         // Mengarahkan pengguna kembali ke halaman login
         return redirect('/login');
