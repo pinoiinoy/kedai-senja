@@ -23,7 +23,7 @@ class LoginController extends Controller
     public function login(Request $request)
     {
 
-        $expectedRole = $request->Route('expectedRole'); 
+       $expectedRole = $request->route('expectedRole');
 
         $credentials = $request->validate([
             'email' => ['required', 'email'],
