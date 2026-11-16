@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Controllers\Manajer;
+
+use App\Http\Controllers\Controller;
+use App\Models\Menu;
+use Illuminate\Http\Request;
+
+class MenuController extends Controller
+{
+    public function index()
+    {
+        $menus = Menu::orderBy('id_menu', 'desc')->get();
+
+        return view('manajer.menu.index', compact('menus'));
+    }
+    //menampilkan formulir tambah menu
+    public function create()
+    {
+        return view('manajer.menu.create');
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'nama_menu'=> ['required', 'string', 'max:255'],
+            'kategori'=>['required', 'string', 'max:255'],
+            'harga'=>['required', 'numeric', 'min:0'],
+            'status_menu' => ['required', 'string', 'max:255'],
+        ]);
+
+        Menu::create($validated);
+
+        return redirect()
+            ->route('manajer.menu.index')
+            ->with('succes', 'Menu berhasil ditambahkan.');
+
+    }
+}

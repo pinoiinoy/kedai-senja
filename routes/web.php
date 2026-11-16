@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Manajer\DashboardController;
+use App\Http\Controllers\Manajer\MenuController;
 
 // Halaman utama
 Route::get('/', function () {
@@ -47,6 +48,18 @@ Route::post('/logout', [LoginController::class, 'logout'])
 Route::get('/manajer/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'manajer'])
     ->name('manajer.dashboard');
+// Kelola menu Manajer
+Route::get('/manajer/menu', [MenuController::class, 'index'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.menu.index');
+// Tambah menu
+Route::get('/manajer/menu/tambah', [MenuController::class, 'create'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.menu.create');
+// proses Simpan menu
+Route::post('/manajer/menu', [MenuController::class, 'store'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.menu.store');
 
 // Dashboard Kasir
 Route::get('/kasir/dashboard', function () {
