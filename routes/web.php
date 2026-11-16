@@ -110,14 +110,6 @@ Route::get('/kasir/dashboard', function () {
 })->middleware('auth')->name('kasir.dashboard');
 
 
-/*
-|--------------------------------------------------------------------------
-| Halaman desain Figma (tampilan saja)
-|--------------------------------------------------------------------------
-| Route di bawah hanya menampilkan view sesuai desain Figma.
-| Proses simpan/ubah data belum dihubungkan ke controller.
-*/
-
 // Manajer
 Route::middleware(['auth', 'manajer'])->prefix('manajer')->name('manajer.')->group(function () {
     Route::get('/pengadaan', fn () => view('manajer.pengadaan.index'))->name('pengadaan.index');
@@ -132,22 +124,32 @@ Route::middleware(['auth', 'manajer'])->prefix('manajer')->name('manajer.')->gro
 });
 
 // Kasir (peran dicek sama seperti route /kasir/dashboard)
-Route::middleware([
-    'auth',
-    function ($request, $next) {
-        abort_unless($request->user()?->role === 'kasir', 403);
 
-        return $next($request);
-    },
-])->prefix('kasir')->name('kasir.')->group(function () {
-    Route::get('/pesanan/buat', fn () => view('kasir.pesanan.create'))->name('pesanan.create');
-    Route::get('/pesanan/{id}', fn ($id) => view('kasir.pesanan.show', ['id' => $id]))
-        ->whereNumber('id')->name('pesanan.show');
-    Route::get('/pesanan/{id}/batalkan', fn ($id) => view('kasir.pesanan.batal', ['id' => $id]))
-        ->whereNumber('id')->name('pesanan.batal');
-    Route::get('/pesanan/{id}/pembayaran', fn ($id) => view('kasir.pesanan.pembayaran', ['id' => $id]))
-        ->whereNumber('id')->name('pesanan.pembayaran');
-    Route::get('/menu', fn () => view('kasir.menu'))->name('menu');
-    Route::get('/reset-password', fn () => view('kasir.reset-password'))->name('reset-password');
-    Route::get('/ganti-password', fn () => view('kasir.password'))->name('password');
-});
+Route::middleware(['auth', 'kasir'])
+    ->prefix('kasir')
+    ->name('kasir.')
+    ->group(function () {
+        Route::get('/pesanan/buat', fn () => view('kasir.pesanan.create'))
+            ->name('pesanan.create');
+
+        Route::get('/pesanan/{id}', fn ($id) => view('kasir.pesanan.show', ['id' => $id]))
+            ->whereNumber('id')
+            ->name('pesanan.show');
+
+        Route::get('/pesanan/{id}/batalkan', fn ($id) => view('kasir.pesanan.batal', ['id' => $id]))
+            ->whereNumber('id')
+            ->name('pesanan.batal');
+
+        Route::get('/pesanan/{id}/pembayaran', fn ($id) => view('kasir.pesanan.pembayaran', ['id' => $id]))
+            ->whereNumber('id')
+            ->name('pesanan.pembayaran');
+
+        Route::get('/menu', fn () => view('kasir.menu'))
+            ->name('menu');
+
+        Route::get('/reset-password', fn () => view('kasir.reset-password'))
+            ->name('reset-password');
+
+        Route::get('/ganti-password', fn () => view('kasir.password'))
+            ->name('password');
+    });

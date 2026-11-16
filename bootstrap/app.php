@@ -12,10 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias([
-            'manajer' => \App\Http\Middleware\ManajerMiddleware::class,
-        ]);
-    })
+    $middleware->alias([
+        'manajer' => \App\Http\Middleware\ManajerMiddleware::class,
+        'kasir' => \App\Http\Middleware\KasirMiddleware::class,
+    ]);
+})
     ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
