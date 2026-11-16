@@ -130,3 +130,24 @@ Route::middleware(['auth', 'manajer'])->prefix('manajer')->name('manajer.')->gro
     Route::get('/laporan', fn () => view('manajer.laporan'))->name('laporan');
     Route::get('/ganti-password', fn () => view('manajer.password'))->name('password');
 });
+
+// Kasir (peran dicek sama seperti route /kasir/dashboard)
+Route::middleware([
+    'auth',
+    function ($request, $next) {
+        abort_unless($request->user()?->role === 'kasir', 403);
+
+        return $next($request);
+    },
+])->prefix('kasir')->name('kasir.')->group(function () {
+    Route::get('/pesanan/buat', fn () => view('kasir.pesanan.create'))->name('pesanan.create');
+    Route::get('/pesanan/{id}', fn ($id) => view('kasir.pesanan.show', ['id' => $id]))
+        ->whereNumber('id')->name('pesanan.show');
+    Route::get('/pesanan/{id}/batalkan', fn ($id) => view('kasir.pesanan.batal', ['id' => $id]))
+        ->whereNumber('id')->name('pesanan.batal');
+    Route::get('/pesanan/{id}/pembayaran', fn ($id) => view('kasir.pesanan.pembayaran', ['id' => $id]))
+        ->whereNumber('id')->name('pesanan.pembayaran');
+    Route::get('/menu', fn () => view('kasir.menu'))->name('menu');
+    Route::get('/reset-password', fn () => view('kasir.reset-password'))->name('reset-password');
+    Route::get('/ganti-password', fn () => view('kasir.password'))->name('password');
+});
