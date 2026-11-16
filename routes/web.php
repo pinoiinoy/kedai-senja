@@ -109,3 +109,24 @@ Route::get('/kasir/dashboard', function () {
     return view('kasir.dashboard');
 })->middleware('auth')->name('kasir.dashboard');
 
+
+/*
+|--------------------------------------------------------------------------
+| Halaman desain Figma (tampilan saja)
+|--------------------------------------------------------------------------
+| Route di bawah hanya menampilkan view sesuai desain Figma.
+| Proses simpan/ubah data belum dihubungkan ke controller.
+*/
+
+// Manajer
+Route::middleware(['auth', 'manajer'])->prefix('manajer')->name('manajer.')->group(function () {
+    Route::get('/pengadaan', fn () => view('manajer.pengadaan.index'))->name('pengadaan.index');
+    Route::get('/pengadaan/buat', fn () => view('manajer.pengadaan.create'))->name('pengadaan.create');
+    Route::get('/pengadaan/{id}', fn ($id) => view('manajer.pengadaan.show', ['id' => $id]))
+        ->whereNumber('id')->name('pengadaan.show');
+    Route::get('/pengadaan/{id}/retur', fn ($id) => view('manajer.pengadaan.retur', ['id' => $id]))
+        ->whereNumber('id')->name('pengadaan.retur');
+    Route::get('/stok-masuk', fn () => view('manajer.stok-masuk'))->name('stok-masuk');
+    Route::get('/laporan', fn () => view('manajer.laporan'))->name('laporan');
+    Route::get('/ganti-password', fn () => view('manajer.password'))->name('password');
+});
