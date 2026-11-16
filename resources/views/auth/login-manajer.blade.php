@@ -1,43 +1,15 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Login Manajer - Kedai Senja</title>
-</head>
-<body>
-    <h1>Login Manajer</h1>
+@extends('layouts.staf-auth')
 
-    <form action="{{ route('login.manajer.process') }}" method="POST">
+@section('title', 'Login Manajer')
+@section('heading', 'Login Manajer')
+
+@section('content')
+    <form action="{{ route('login.manajer.process') }}" method="POST" class="flex flex-col gap-3">
         @csrf
 
-        <div>
-            <label for="email">Email</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                value="{{ old('email') }}"
-                required
-            >
-            @error('email')
-                <p>{{ $message }}</p>
-            @enderror
-        </div>
+        <x-ui.field label="Email" type="email" name="email" :value="old('email')" placeholder="email@contoh.com" required />
+        <x-ui.field label="Password" type="password" name="password" placeholder="Password" required />
 
-        <div>
-            <label for="password">Password</label>
-            <input
-                type="password"
-                id="password"
-                name="password"
-                required
-            >
-            @error('password')
-                <p>{{ $message }}</p>
-            @enderror
-        </div>
-
-        <button type="submit">Login Manajer</button>
+        <x-ui.button class="w-full">Login Manajer</x-ui.button>
     </form>
-</body>
-</html>
+@endsection
