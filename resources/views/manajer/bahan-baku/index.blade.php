@@ -1,101 +1,65 @@
+@extends('layouts.manajer')
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Kelola Bahan Baku - Kedai Senja</title>
-</head>
-<body>
-    <h1>Kelola Bahan Baku Kedai Senja</h1>
+@section('title', 'Kelola Bahan Baku')
+@section('heading', 'Kelola Bahan Baku')
 
-    <p>Daftar seluruh bahan baku yang tersedia.</p>
+@section('content')
+    <div>
+        <x-ui.button :href="route('manajer.bahan-baku.create')">+ Tambah Bahan</x-ui.button>
+    </div>
 
-    {{-- Pesan berhasil --}}
-    @if (session('success'))
-        <p style="color: green;">
-            {{ session('success') }}
-        </p>
-    @endif
-
-    {{-- Pesan gagal --}}
-    @if (session('error'))
-        <p style="color: red;">
-            {{ session('error') }}
-        </p>
-    @endif
-
-    <p>
-        <a href="{{ route('manajer.bahan-baku.create') }}">
-            Tambah Bahan Baku
-        </a>
-    </p>
-
-    <table border="1" cellpadding="10">
-        <thead>
-            <tr>
-                <th>No</th>
-                <th>Nama Bahan</th>
-                <th>Stok</th>
-                <th>Satuan</th>
-                <th>Batas Minimum</th>
-                <th>Status Stok</th>
-                <th>Aksi</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @forelse ($bahanBaku as $bahan)
+    <div class="overflow-hidden rounded-lg border border-[#e0dad4] bg-white">
+        <table class="w-full text-left text-xs">
+            <thead class="bg-[#f0e4d8] font-semibold">
                 <tr>
-                    <td>{{ $loop->iteration }}</td>
-                    <td>{{ $bahan->nama_bahan }}</td>
-                    <td>{{ $bahan->stok }}</td>
-                    <td>{{ $bahan->satuan }}</td>
-                    <td>{{ $bahan->batas_minimum }}</td>
-
-                    <td>
-                        @if ($bahan->stok <= $bahan->batas_minimum)
-                            Stok Menipis
-                        @else
-                            Aman
-                        @endif
-                    </td>
-
-                    <td>
-                        {{-- Tombol Edit --}}
-                        <a href="{{ route('manajer.bahan-baku.edit', $bahan->id_bahan) }}">
-                            Edit
-                        </a>
-
-                        {{-- Tombol Hapus --}}
-                        <form
-                            action="{{ route('manajer.bahan-baku.destroy', $bahan->id_bahan) }}"
-                            method="POST"
-                            style="display: inline;"
-                            onsubmit="return confirm('Apakah kamu yakin ingin menghapus bahan baku ini?');"
-                        >
-                            @csrf
-                            @method('DELETE')
-
-                            <button type="submit">
-                                Hapus
-                            </button>
-                        </form>
-                    </td>
+                    <th class="px-3.5 py-[11px]">No</th>
+                    <th class="px-3.5 py-[11px]">Bahan</th>
+                    <th class="px-3.5 py-[11px]">Satuan</th>
+                    <th class="px-3.5 py-[11px]">Stok</th>
+                    <th class="px-3.5 py-[11px]">Batas Min</th>
+                    <th class="px-3.5 py-[11px]">Status</th>
+                    <th class="px-3.5 py-[11px]">Aksi</th>
                 </tr>
-            @empty
-                <tr>
-                    <td colspan="7">
-                        Belum ada data bahan baku.
-                    </td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @forelse ($bahanBaku as $bahan)
+                    <tr>
+                        <td class="px-3.5 py-[11px]">{{ $loop->iteration }}</td>
+                        <td class="px-3.5 py-[11px]">{{ $bahan->nama_bahan }}</td>
+                        <td class="px-3.5 py-[11px]">{{ $bahan->satuan }}</td>
+                        <td class="px-3.5 py-[11px]">{{ $bahan->stok }}</td>
+                        <td class="px-3.5 py-[11px]">{{ $bahan->batas_minimum }}</td>
+                        <td class="px-3.5 py-[11px]">
+                            @if ($bahan->stok <= $bahan->batas_minimum)
+                                <span class="text-[#c0392b]">Menipis</span>
+                            @else
+                                <span>Aman</span>
+                            @endif
+                        </td>
+                        <td class="px-3.5 py-[11px]">
+                            <div class="flex items-center gap-3">
+                                {{-- Tombol Edit --}}
+                                <a href="{{ route('manajer.bahan-baku.edit', $bahan->id_bahan) }}" class="font-semibold text-[#6f4424] hover:underline">Ubah</a>
 
-    <p>
-        <a href="{{ route('manajer.dashboard') }}">
-            Kembali ke Dashboard
-        </a>
-    </p>
-</body>
-</html>
+                                {{-- Tombol Hapus --}}
+                                <form
+                                    action="{{ route('manajer.bahan-baku.destroy', $bahan->id_bahan) }}"
+                                    method="POST"
+                                    onsubmit="return confirm('Apakah kamu yakin ingin menghapus bahan baku ini?');"
+                                >
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="cursor-pointer font-semibold text-[#c0392b] hover:underline">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="7" class="px-3.5 py-[11px] text-[#7d736c]">Belum ada data bahan baku.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+@endsection
