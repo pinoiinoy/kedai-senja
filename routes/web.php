@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Manajer\DashboardController;
 use App\Http\Controllers\Manajer\MenuController;
+use App\Http\Controllers\Manajer\BahanBakuController;
 
 // Halaman utama
 Route::get('/', function () {
@@ -74,6 +75,19 @@ Route::put('/manajer/menu/{menu}', [MenuController::class, 'update'])
 Route::delete('/manajer/menu/{menu}', [MenuController::class, 'destroy'])
     ->middleware(['auth', 'manajer'])
     ->name('manajer.menu.destroy');
+// kelola bahan baku manajer
+Route::get('/manajer/bahan-baku', [BahanBakuController::class, 'index'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.bahan-baku.index');
+// tambah bahan baku
+Route::get('/manajer/bahan-baku/tambah', [BahanBakuController::class, 'create'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.bahan-baku.create');
+
+// menyimpann bahan baku baru 
+Route::post('/manajer/bahan-baku', [BahanBakuController::class, 'store'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.bahan-baku.store');
 
 // Dashboard Kasir
 Route::get('/kasir/dashboard', function () {
