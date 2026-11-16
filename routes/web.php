@@ -61,6 +61,15 @@ Route::post('/manajer/menu', [MenuController::class, 'store'])
     ->middleware(['auth', 'manajer'])
     ->name('manajer.menu.store');
 
+// form edit menu
+Route::get('/manajer/menu/{menu}/edit', [MenuController::class,'edit'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.menu.edit');
+// proses update menu
+Route::put('/manajer/menu/{menu}', [MenuController::class, 'update'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.menu.update');
+
 // Dashboard Kasir
 Route::get('/kasir/dashboard', function () {
     abort_unless(Auth::user()?->role === 'kasir', 403);

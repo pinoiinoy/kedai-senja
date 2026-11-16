@@ -15,6 +15,7 @@
                 <th>Kategori</th>
                 <th>Harga</th>
                 <th>Status</th>
+                <th>Aksi</th>
             </tr>
         </thead>
         <tbody>
@@ -25,10 +26,15 @@
                 <td>{{ $menu->kategori }}</td>
                 <td>{{ number_format($menu->harga, 0, ',', '.') }}</td>
                 <td>{{ $menu->status_menu }}</td>
-            </tr>
+<td>
+    <a href="{{ route('manajer.menu.edit', $menu->id_menu) }}">
+        Edit
+    </a>
+</td>
+</tr>
             @empty
             <tr>
-                <td colspan="5">Belum ada data menu.</td>
+                <td colspan="6">Belum ada data menu.</td>
             </tr>
             @endforelse
         </tbody>

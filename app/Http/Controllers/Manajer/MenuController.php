@@ -36,4 +36,24 @@ class MenuController extends Controller
             ->with('succes', 'Menu berhasil ditambahkan.');
 
     }
+    
+    public function edit(Menu $menu)
+    {
+        return view('manajer.menu.edit', compact('menu'));
+    }
+    public function update(Request $request, Menu $menu)
+    {
+        $validated = $request->validate([
+            'nama_menu' => ['required', 'string', 'max:255'],
+            'kategori' => ['required', 'string', 'max:255'],
+            'harga' => ['required', 'numeric', 'min:0'],
+            'status_menu' => ['required', 'string', 'max:255'],
+        ]);
+
+        $menu->update($validated);
+
+        return redirect()
+            ->route('manajer.menu.index')
+            ->with('succes', 'Menu berhasil di perbarui');
+    }
 }
