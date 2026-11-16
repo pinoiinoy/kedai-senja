@@ -70,6 +70,11 @@ Route::put('/manajer/menu/{menu}', [MenuController::class, 'update'])
     ->middleware(['auth', 'manajer'])
     ->name('manajer.menu.update');
 
+// hapus menu
+Route::delete('/manajer/menu/{menu}', [MenuController::class, 'destroy'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.menu.destroy');
+
 // Dashboard Kasir
 Route::get('/kasir/dashboard', function () {
     abort_unless(Auth::user()?->role === 'kasir', 403);

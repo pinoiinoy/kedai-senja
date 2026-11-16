@@ -56,4 +56,17 @@ class MenuController extends Controller
             ->route('manajer.menu.index')
             ->with('succes', 'Menu berhasil di perbarui');
     }
+    public function destroy(Menu $menu)
+    {
+        if ($menu->detailPesanan()->exists()){
+            return redirect()
+                ->route('manajer.menu.index')
+                ->with('succes', 'Menu tidak dapat di hapus karena sudah memiliki riwayat pesanan.');
+        }
+        $menu->delete();
+
+        return redirect()
+            ->route('manajer.menu.index')
+            ->with('succes', 'Menu berhasil dihapus.');
+    }
 }

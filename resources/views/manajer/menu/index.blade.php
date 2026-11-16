@@ -30,6 +30,17 @@
     <a href="{{ route('manajer.menu.edit', $menu->id_menu) }}">
         Edit
     </a>
+
+    <form
+        action="{{ route('manajer.menu.destroy', $menu->id_menu) }}"
+        method="POST"
+        onsubmit="return confirm('Apakah kamu yakin ingin menghapus menu ini?')"
+    >
+        @csrf
+        @method('DELETE')
+
+        <button type="submit">Hapus</button>
+    </form>
 </td>
 </tr>
             @empty
