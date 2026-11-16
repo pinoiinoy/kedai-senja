@@ -18,12 +18,20 @@ class DashboardController extends Controller
             'batas_minimum'
         )->count();
 
+        // Daftar bahan yang stoknya <= batas minimum (untuk tabel peringatan di dashboard)
+        $daftarBahanMenipis = BahanBaku::whereColumn(
+            'stok',
+            '<=',
+            'batas_minimum'
+        )->orderBy('nama_bahan')->get();
+
         $totalPesanan = Pesanan::count();
         return view('manajer.dashboard', compact(
             'totalMenu',
             'totalBahanBaku',
             'bahanMenipis',
-            'totalPesanan'
+            'totalPesanan',
+            'daftarBahanMenipis'
         ));
     }
     
