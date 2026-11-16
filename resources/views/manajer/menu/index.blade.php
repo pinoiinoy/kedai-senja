@@ -31,16 +31,11 @@
         Edit
     </a>
 
-    <form
-        action="{{ route('manajer.menu.destroy', $menu->id_menu) }}"
-        method="POST"
-        onsubmit="return confirm('Apakah kamu yakin ingin menghapus menu ini?')"
-    >
-        @csrf
-        @method('DELETE')
-
-        <button type="submit">Hapus</button>
-    </form>
+    @if ($menu->status_menu == 'Tersedia')
+        <span>Aktif</span>
+    @else
+        <span>Tidak Aktif</span>
+    @endif
 </td>
 </tr>
             @empty

@@ -97,6 +97,11 @@ Route::put('/manajer/bahan-baku/{id}', [BahanBakuController::class, 'update'])
     ->middleware(['auth', 'manajer'])
     ->name('manajer.bahan-baku.update');
 
+// delete bahan baku
+Route::delete('/manajer/bahan-baku/{id}', [BahanBakuController::class, 'destroy'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.bahan-baku.destroy');
+
 // Dashboard Kasir
 Route::get('/kasir/dashboard', function () {
     abort_unless(Auth::user()?->role === 'kasir', 403);

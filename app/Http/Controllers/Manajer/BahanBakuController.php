@@ -112,4 +112,28 @@ class BahanBakuController extends Controller
         ->route('manajer.bahan-baku.index')
         ->with('success', 'Data bahan baku berhasil diperbarui.');
 }
+public function destroy($id)
+{
+    $bahan = BahanBaku::findOrFail($id);
+
+    $memilikiRiwayat = RiwayatStok::where(
+        'id_bahan',
+        $bahan->id_bahan
+    )->exists();
+
+    if ($memilikiRiwayat) {
+        return redirect()
+            ->route('manajer.bahan-baku.index')
+            ->with(
+                'error',
+                'Bahan baku tidak dapat dihapus karena sudah memiliki riwayat stok.'
+            );
+
+    }
+    $bahan->delete();
+
+    return redirect()
+        ->route('manajer.bahan-baku.index')
+        ->with('succes', 'Bahan baku berhasil dihapus.');
+}
 }
