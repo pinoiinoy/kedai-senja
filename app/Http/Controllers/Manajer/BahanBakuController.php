@@ -60,4 +60,56 @@ class BahanBakuController extends Controller
             ->route('manajer.bahan-baku.index')
             ->with('success', 'Bahan baku berhasil ditambahkan.');
     }
+    public function edit($id)
+    {
+        $bahan = BahanBaku::FindOrFail($id);
+
+        return view('manajer.bahan-baku.edit', compact('bahan'));
+    }
+  public function update(Request $request, $id)
+{
+    // Mengambil data bahan baku
+    $bahan = BahanBaku::findOrFail($id);
+
+    // Validasi data dari form
+    $validated = $request->validate([
+        'nama_bahan' => 'required|string|max:255',
+        'stok' => 'required|numeric|min:0',
+        'satuan' => 'required|string|max:255',
+        'batas_minimum' => 'required|numeric|min:0',
+    ]);
+
+    // Menyimpan stok sebelum diperbarui
+    $stokLama = (float) $bahan->stok;
+    $stokBaru = (float) $validated['stok'];
+
+    // Menghitung selisih stok
+    $selisih = round($stokBaru - $stokLama, 2);
+
+    // Memperbarui bahan dan mencatat riwayat
+    DB::transaction(function () use ($bahan, $validated, $selisih) {
+
+        // Memperbarui data bahan baku
+        $bahan->update($validated);
+
+        // Jika stok berubah, buat riwayat stok
+        if ($selisih != 0) {
+
+            RiwayatStok::create([
+                'id_bahan' => $bahan->id_bahan,
+                'id_manajer' => Auth::id(),
+                'jenis_transaksi' => $selisih > 0
+                    ? 'stok_masuk'
+                    : 'stok_keluar',
+                'jumlah' => abs($selisih),
+                'tanggal' => now(),
+                'keterangan' => 'Penyesuaian stok melalui edit bahan baku',
+            ]);
+        }
+    });
+
+    return redirect()
+        ->route('manajer.bahan-baku.index')
+        ->with('success', 'Data bahan baku berhasil diperbarui.');
+}
 }

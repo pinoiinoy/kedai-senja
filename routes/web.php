@@ -88,6 +88,14 @@ Route::get('/manajer/bahan-baku/tambah', [BahanBakuController::class, 'create'])
 Route::post('/manajer/bahan-baku', [BahanBakuController::class, 'store'])
     ->middleware(['auth', 'manajer'])
     ->name('manajer.bahan-baku.store');
+// form edit bahan baku
+Route::get('/manajer/bahan-baku/{id}/edit', [BahanBakuController::class, 'edit'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.bahan-baku.edit');
+// memperbarui data bahan baku
+Route::put('/manajer/bahan-baku/{id}', [BahanBakuController::class, 'update'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.bahan-baku.update');
 
 // Dashboard Kasir
 Route::get('/kasir/dashboard', function () {

@@ -43,9 +43,11 @@
                         Aman
                     @endif
                 </td>
-                <td>
-                    Aksi akan ditambahkan nanti.
-                </td>
+              <td>
+    <a href="{{ route('manajer.bahan-baku.edit', $bahan->id_bahan) }}">
+        Edit
+    </a>
+</td>
             </tr>
             @empty
             <tr>
