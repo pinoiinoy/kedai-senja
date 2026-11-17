@@ -13,12 +13,20 @@ class ManagerSeeder extends Seeder
      */
     public function run(): void
     {
-        User::updateOrCreate([
-            'email'=> 'manajer@kedaikopisenja.com',
-        ], 
-        [   'name'=> 'Manajer Kedai Kopi Senja',
-            'password'=>Hash::make('Senja123!'),
-            'role' => 'manajer',
+        $manager = User::firstOrNew([
+            'email' => 'manajer@kedaikopisenja.com',
         ]);
+
+        if (!$manager->exists) {
+            $manager->name = 'Manajer Kedai Kopi Senja';
+            $manager->password = Hash::make('Senja123!');
+            $manager->role = 'manajer';
+        }
+
+        if (!$manager->username) {
+            $manager->username = 'manajer';
+        }
+
+        $manager->save();
     }
 }

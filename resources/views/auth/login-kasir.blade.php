@@ -7,7 +7,7 @@
     <form action="{{ route('login.kasir.process') }}" method="POST" class="flex flex-col gap-3">
         @csrf
 
-        <x-ui.field label="Email" type="email" name="email" :value="old('email')" placeholder="email@contoh.com" required />
+        <x-ui.field label="Username" name="username" :value="old('username')" placeholder="Username" required autocomplete="username" />
         <x-ui.field label="Password" type="password" name="password" placeholder="Password" required />
 
         <x-ui.button class="w-full">Login Kasir</x-ui.button>

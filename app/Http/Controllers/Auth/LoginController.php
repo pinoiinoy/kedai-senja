@@ -22,49 +22,41 @@ class LoginController extends Controller
      */
     public function login(Request $request)
     {
-
-       $expectedRole = $request->route('expectedRole');
+        $expectedRole = $request->route('expectedRole');
 
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'username' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ]);
 
-        // Memeriksa kecocokan email dan password dengan data di database
         if (!Auth::attempt($credentials)) {
-            // Mengembalikan pengguna ke halaman login jika tidak cocok
             return back()->withErrors([
-                'email' => 'Email atau password tidak sesuai.',
-            ])->onlyInput('email');
+                'username' => 'Username atau password tidak sesuai.',
+            ])->onlyInput('username');
         }
 
-        // Mengambil data pengguna yang berhasil login
         $user = Auth::user();
 
-        
-         if (
+        if (
             !in_array($user->role, ['kasir', 'manajer'], true) ||
             ($expectedRole !== null && $user->role !== $expectedRole)
         ) {
-          
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+
             return back()->withErrors([
-                'email' => 'Akun ini tidak memiliki akses ke website staf.',
-            ])->onlyInput('email');
+                'username' => 'Akun ini tidak memiliki akses ke halaman staf tersebut.',
+            ])->onlyInput('username');
         }
 
-        // Memperbarui session ID setelah login berhasil
         $request->session()->regenerate();
 
-        // Mengarahkan manajer ke dashboard manajer
         if ($user->role === 'manajer') {
             return redirect('/manajer/dashboard');
         }
-       
-            return redirect('/kasir/dashboard');
-        
+
+        return redirect('/kasir/dashboard');
     }
 
     /**
