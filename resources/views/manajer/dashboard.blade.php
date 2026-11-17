@@ -64,8 +64,8 @@
             <x-ui.card>
                 <p class="text-[13px] font-semibold">Catatan Pengajuan Restok</p>
 
-                {{-- TODO: hubungkan ke controller (kolom pembelian_bahan.catatan_pengajuan) --}}
-                <form class="flex flex-col gap-2">
+                <form action="{{ route('manajer.catatan-restok.store') }}" method="POST" class="flex flex-col gap-2">
+                    @csrf
                     <x-ui.field label="Bahan" name="id_bahan">
                         <select id="id_bahan" name="id_bahan" class="w-full rounded-lg border border-[#e0dad4] bg-white px-3 py-2.5 text-[13px] text-[#261e1a] focus:border-[#6f4424] focus:outline-none">
                             <option value="">Pilih bahan menipis</option>
@@ -75,10 +75,27 @@
                         </select>
                     </x-ui.field>
 
-                    <x-ui.field label="Catatan" name="catatan" placeholder="Tulis catatan pengajuan" />
+                    <x-ui.field label="Catatan" name="catatan" placeholder="Tulis catatan pengajuan" required />
 
-                    <x-ui.button type="button" class="w-full">Simpan Catatan</x-ui.button>
+                    <x-ui.button class="w-full">Simpan Catatan</x-ui.button>
                 </form>
+
+                @if ($errors->any())
+                    <div role="alert" class="text-xs text-[#c0392b]">
+                        @foreach ($errors->all() as $error)
+                            <p>{{ $error }}</p>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($catatanRestok->isNotEmpty())
+                    <div class="mt-3 flex flex-col gap-2 border-t border-[#e0dad4] pt-3">
+                        <p class="text-xs font-semibold">Catatan terbaru</p>
+                        @foreach ($catatanRestok as $catatan)
+                            <p class="text-xs">{{ $catatan->bahanBaku->nama_bahan }}: {{ $catatan->catatan }}</p>
+                        @endforeach
+                    </div>
+                @endif
             </x-ui.card>
         </div>
     </div>

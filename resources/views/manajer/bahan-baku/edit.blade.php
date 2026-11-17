@@ -13,6 +13,7 @@
             <x-ui.field label="Stok" type="number" name="stok" :value="old('stok', $bahan->stok)" placeholder="0" min="0" step="0.01" required />
             <x-ui.field label="Satuan dasar" name="satuan" :value="old('satuan', $bahan->satuan)" placeholder="g / ml / pcs" required />
             <x-ui.field label="Batas minimum" type="number" name="batas_minimum" :value="old('batas_minimum', $bahan->batas_minimum)" placeholder="0" min="0" step="0.01" required />
+            <x-ui.field label="Harga per satuan dasar (Rp)" type="number" name="harga_per_satuan" :value="old('harga_per_satuan', $bahan->harga_per_satuan)" placeholder="0" min="0" step="0.01" required />
 
             <div class="flex gap-2">
                 <x-ui.button>Simpan Perubahan</x-ui.button>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Manajer;
 use App\Http\Controllers\Controller;
 use App\Models\Menu;
 use App\Models\BahanBaku;
+use App\Models\CatatanRestok;
 use App\Models\Pesanan;
 
 class DashboardController extends Controller
@@ -29,13 +30,18 @@ class DashboardController extends Controller
         )->orderBy('nama_bahan')->get();
 
         $totalPesanan = Pesanan::count();
+        $catatanRestok = CatatanRestok::with('bahanBaku')
+            ->orderByDesc('created_at')
+            ->limit(10)
+            ->get();
 
         return view('manajer.dashboard', compact(
             'totalMenu',
             'totalBahanBaku',
             'bahanMenipis',
             'totalPesanan',
-            'daftarBahanMenipis'
+            'daftarBahanMenipis',
+            'catatanRestok'
         ));
     }
 }

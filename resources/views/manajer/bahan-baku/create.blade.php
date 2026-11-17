@@ -12,6 +12,7 @@
             <x-ui.field label="Stok awal" type="number" name="stok" :value="old('stok')" placeholder="0" min="0" step="0.01" required />
             <x-ui.field label="Satuan dasar" name="satuan" :value="old('satuan')" placeholder="g / ml / pcs" required />
             <x-ui.field label="Batas minimum" type="number" name="batas_minimum" :value="old('batas_minimum')" placeholder="0" min="0" step="0.01" required />
+            <x-ui.field label="Harga per satuan dasar (Rp)" type="number" name="harga_per_satuan" :value="old('harga_per_satuan', 0)" placeholder="0" min="0" step="0.01" required />
 
             <div class="flex gap-2">
                 <x-ui.button>Simpan</x-ui.button>

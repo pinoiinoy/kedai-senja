@@ -48,7 +48,16 @@
                             </div>
                         </td>
                         <td class="px-3.5 py-[11px]">
-                            <a href="{{ route('manajer.menu.edit', $menu->id_menu) }}" class="font-semibold text-[#6f4424] hover:underline">Ubah</a>
+                            <div class="flex items-center gap-3">
+                                <a href="{{ route('manajer.menu.edit', $menu->id_menu) }}" class="font-semibold text-[#6f4424] hover:underline">Ubah</a>
+                                @if (!$menu->resep && !$menu->detailPesanan()->exists())
+                                    <form action="{{ route('manajer.menu.destroy', $menu->id_menu) }}" method="POST" onsubmit="return confirm('Hapus menu ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="cursor-pointer font-semibold text-[#c0392b] hover:underline">Hapus</button>
+                                    </form>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                         @empty

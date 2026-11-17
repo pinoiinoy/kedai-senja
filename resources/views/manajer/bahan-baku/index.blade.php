@@ -17,6 +17,7 @@
                     <th class="px-3.5 py-[11px]">Satuan</th>
                     <th class="px-3.5 py-[11px]">Stok</th>
                     <th class="px-3.5 py-[11px]">Batas Min</th>
+                    <th class="px-3.5 py-[11px]">Harga/Satuan</th>
                     <th class="px-3.5 py-[11px]">Status</th>
                     <th class="px-3.5 py-[11px]">Aksi</th>
                 </tr>
@@ -29,6 +30,7 @@
                         <td class="px-3.5 py-[11px]">{{ $bahan->satuan }}</td>
                         <td class="px-3.5 py-[11px]">{{ $bahan->stok }}</td>
                         <td class="px-3.5 py-[11px]">{{ $bahan->batas_minimum }}</td>
+                        <td class="px-3.5 py-[11px]">Rp {{ number_format($bahan->harga_per_satuan, 2, ',', '.') }}</td>
                         <td class="px-3.5 py-[11px]">
                             @if ($bahan->stok <= $bahan->batas_minimum)
                                 <span class="text-[#c0392b]">Menipis</span>
@@ -56,7 +58,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-3.5 py-[11px] text-[#7d736c]">Belum ada data bahan baku.</td>
+                        <td colspan="8" class="px-3.5 py-[11px] text-[#7d736c]">Belum ada data bahan baku.</td>
                     </tr>
                 @endforelse
             </tbody>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RiwayatStok extends Model
 {
@@ -13,6 +14,7 @@ class RiwayatStok extends Model
     protected $fillable = [
         'id_bahan',
         'id_manajer',
+        'id_kasir',
         'jenis_transaksi',
         'jumlah',
         'tanggal',
@@ -23,4 +25,9 @@ class RiwayatStok extends Model
         'tanggal' => 'datetime',
         'jumlah' => 'decimal:2',
     ];
+
+    public function bahanBaku(): BelongsTo
+    {
+        return $this->belongsTo(BahanBaku::class, 'id_bahan', 'id_bahan');
+    }
 }

@@ -30,7 +30,7 @@ class MenuController extends Controller
             'nama_menu' => ['required', 'string', 'max:255'],
             'kategori' => ['required', 'string', 'max:255'],
             'harga' => ['required', 'numeric', 'min:0'],
-            'status_menu' => ['required', 'string', 'max:255'],
+            'status_menu' => ['required', 'in:Tersedia,Tidak Tersedia'],
         ]);
 
         Menu::create($validated);
@@ -53,7 +53,7 @@ class MenuController extends Controller
             'nama_menu' => ['required', 'string', 'max:255'],
             'kategori' => ['required', 'string', 'max:255'],
             'harga' => ['required', 'numeric', 'min:0'],
-            'status_menu' => ['required', 'string', 'max:255'],
+            'status_menu' => ['required', 'in:Tersedia,Tidak Tersedia'],
         ]);
 
         $menu->update($validated);
