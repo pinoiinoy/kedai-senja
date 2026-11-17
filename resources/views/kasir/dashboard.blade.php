@@ -3,20 +3,12 @@
 @section('title', 'Dashboard Kasir')
 @section('heading', 'Daftar Pesanan')
 
-@php
-    // DATA CONTOH sesuai desain Figma - ganti dengan data dari tabel pesanan lewat controller.
-    $status = request('status', 'Baru');
-    $tabs = ['Baru', 'Diproses', 'Siap diambil'];
-    $semuaPesanan = [
-        ['id' => 3, 'meja' => 5, 'total' => 79695, 'bayar' => 'Lunas', 'status' => 'Baru'],
-        ['id' => 4, 'meja' => 2, 'total' => 37000, 'bayar' => 'Belum bayar', 'status' => 'Baru'],
-        ['id' => 2, 'meja' => 3, 'total' => 37000, 'bayar' => 'Lunas', 'status' => 'Siap diambil'],
-    ];
-    $pesanan = array_filter($semuaPesanan, fn ($p) => $p['status'] === $status);
-@endphp
-
 @section('content')
-    <div class="flex gap-2">
+    @php
+        $tabs = ['Baru', 'Diproses', 'Siap diambil', 'Selesai', 'Dibatalkan'];
+    @endphp
+
+    <div class="flex flex-wrap gap-2">
         @foreach ($tabs as $tab)
             <a
                 href="{{ route('kasir.dashboard', ['status' => $tab]) }}"
@@ -25,7 +17,7 @@
         @endforeach
     </div>
 
-    <div class="overflow-hidden rounded-lg border border-[#e0dad4] bg-white">
+    <div class="overflow-x-auto rounded-lg border border-[#e0dad4] bg-white">
         <table class="w-full text-left text-xs">
             <thead class="bg-[#f0e4d8] font-semibold">
                 <tr>
@@ -38,15 +30,15 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse ($pesanan as $p)
-                    <tr>
-                        <td class="px-3.5 py-[11px]">#{{ str_pad($p['id'], 4, '0', STR_PAD_LEFT) }}</td>
-                        <td class="px-3.5 py-[11px]">{{ $p['meja'] }}</td>
-                        <td class="px-3.5 py-[11px]">Rp {{ number_format($p['total'], 0, ',', '.') }}</td>
-                        <td class="px-3.5 py-[11px]">{{ $p['bayar'] }}</td>
-                        <td class="px-3.5 py-[11px]">{{ $p['status'] }}</td>
+                @forelse ($pesanan as $order)
+                    <tr class="border-t border-[#f0e4d8]">
+                        <td class="px-3.5 py-[11px]">#{{ str_pad($order->id_pesanan, 4, '0', STR_PAD_LEFT) }}</td>
+                        <td class="px-3.5 py-[11px]">{{ $order->nomor_meja }}</td>
+                        <td class="px-3.5 py-[11px]">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
+                        <td class="px-3.5 py-[11px]">{{ $order->pembayaran?->status ?? 'Belum tercatat' }}</td>
+                        <td class="px-3.5 py-[11px]">{{ $order->status }}</td>
                         <td class="px-3.5 py-[11px]">
-                            <a href="{{ route('kasir.pesanan.show', $p['id']) }}" class="font-semibold text-[#6f4424] hover:underline">Lihat detail</a>
+                            <a href="{{ route('kasir.pesanan.show', $order->id_pesanan) }}" class="font-semibold text-[#6f4424] hover:underline">Lihat detail</a>
                         </td>
                     </tr>
                 @empty

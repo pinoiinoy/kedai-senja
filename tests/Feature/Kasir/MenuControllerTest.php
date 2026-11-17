@@ -42,7 +42,7 @@ class MenuControllerTest extends TestCase
 
         $this->get(route('kasir.menu'))
             ->assertOk()
-            ->assertSeeInOrder(['Tanpa Resep', 'Rp 20.000', 'Tidak Aktif']);
+            ->assertSeeInOrder(['Tanpa Resep', 'Rp 20.000', 'Habis']);
     }
 
     public function test_menu_with_recipe_without_details_is_unavailable(): void
@@ -53,7 +53,7 @@ class MenuControllerTest extends TestCase
 
         $this->get(route('kasir.menu'))
             ->assertOk()
-            ->assertSeeInOrder(['Resep Kosong', 'Rp 20.000', 'Tidak Aktif']);
+            ->assertSeeInOrder(['Resep Kosong', 'Rp 20.000', 'Habis']);
     }
 
     public function test_menu_is_unavailable_when_a_material_stock_is_insufficient(): void
@@ -64,7 +64,7 @@ class MenuControllerTest extends TestCase
 
         $this->get(route('kasir.menu'))
             ->assertOk()
-            ->assertSeeInOrder(['Stok Kurang', 'Rp 20.000', 'Tidak Aktif']);
+            ->assertSeeInOrder(['Stok Kurang', 'Rp 20.000', 'Habis']);
     }
 
     public function test_duplicate_material_requirements_are_summed_for_stock_check(): void
@@ -84,7 +84,24 @@ class MenuControllerTest extends TestCase
 
         $this->get(route('kasir.menu'))
             ->assertOk()
-            ->assertSeeInOrder(['Takaran Gabungan', 'Rp 20.000', 'Tidak Aktif']);
+            ->assertSeeInOrder(['Takaran Gabungan', 'Rp 20.000', 'Habis']);
+    }
+
+    public function test_menu_with_a_recipe_unit_that_does_not_match_stock_is_unavailable(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'kasir']));
+        $menu = $this->createMenu('Satuan Tidak Cocok', 'Tersedia');
+        $resep = $menu->resep()->create([]);
+        $bahan = $this->createBahan('Susu Satuan Uji', 100);
+        $resep->detailResep()->create([
+            'id_bahan' => $bahan->id_bahan,
+            'jumlah_kebutuhan' => 10,
+            'satuan' => 'ml',
+        ]);
+
+        $this->get(route('kasir.menu'))
+            ->assertOk()
+            ->assertSeeInOrder(['Satuan Tidak Cocok', 'Rp 20.000', 'Habis']);
     }
 
     private function createMenu(string $name, string $status): Menu

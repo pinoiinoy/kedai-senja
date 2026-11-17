@@ -4,14 +4,27 @@
 @section('heading', 'Reset Password Pelanggan')
 
 @section('content')
-    <x-ui.card class="max-w-[480px] gap-3">
-        {{-- TODO: hubungkan ke controller reset password pelanggan --}}
-        <form class="flex flex-col gap-3">
-            <x-ui.field label="Cari akun pelanggan (nomor HP)" name="no_hp" placeholder="08xxxxxxxxxx" />
-
-            <x-ui.button type="button" class="w-full">Reset Password</x-ui.button>
-
-            <p class="text-[11px] text-[#7d736c]">Password menjadi sementara; pelanggan wajib menggantinya saat login berikutnya</p>
+    <x-ui.card class="max-w-[460px] gap-3">
+        <p class="text-sm">Masukkan nomor HP yang terdaftar untuk membuat password sementara.</p>
+        @if ($errors->any())
+            <div role="alert" class="text-sm text-[#c0392b]">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
+        <form action="{{ route('kasir.reset-password.process') }}" method="POST" class="flex flex-col gap-3">
+            @csrf
+            <x-ui.field label="Nomor HP pelanggan" name="no_hp" :value="old('no_hp')" placeholder="Contoh: 081234567890" required />
+            <x-ui.button>Reset password</x-ui.button>
         </form>
+
+        @if (session('temporary_password'))
+            <div role="status" class="rounded-lg border border-[#e0dad4] bg-[#fff8f5] p-3">
+                <p class="text-sm font-semibold">Password sementara (tampilkan hanya kepada pelanggan)</p>
+                <p class="mt-1 select-all font-mono text-lg">{{ session('temporary_password') }}</p>
+                <p class="mt-1 text-xs">Pelanggan wajib mengganti password saat fitur login pelanggan aktif.</p>
+            </div>
+        @endif
     </x-ui.card>
 @endsection

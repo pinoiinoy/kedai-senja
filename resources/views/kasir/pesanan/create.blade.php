@@ -63,7 +63,21 @@
                 </div>
 
                 {{-- Form pesanan --}}
-                <form id="form-pesanan" class="flex flex-col gap-3">
+                <form
+                    id="form-pesanan"
+                    method="POST"
+                    action="{{ route('kasir.pesanan.store') }}"
+                    class="flex flex-col gap-3"
+                >
+                    @csrf
+
+                    @if ($errors->any())
+                        <div role="alert" class="flex flex-col gap-1 text-[12px] text-[#c0392b]">
+                            @foreach ($errors->all() as $error)
+                                <p>{{ $error }}</p>
+                            @endforeach
+                        </div>
+                    @endif
 
                     {{-- Tempat menyimpan data menu dan jumlah --}}
                     <div id="input-items"></div>
@@ -72,11 +86,12 @@
                         <select
                             id="nomor_meja"
                             name="nomor_meja"
+                            required
                             class="w-full rounded-lg border border-[#e0dad4] bg-white px-3 py-2.5 text-[13px] text-[#261e1a] focus:border-[#6f4424] focus:outline-none"
                         >
                             <option value="">Pilih meja</option>
                             @for ($i = 1; $i <= 10; $i++)
-                                <option value="{{ $i }}">{{ $i }}</option>
+                                <option value="{{ $i }}" @selected((string) old('nomor_meja') === (string) $i)>{{ $i }}</option>
                             @endfor
                         </select>
                     </x-ui.field>
@@ -85,10 +100,11 @@
                         <select
                             id="metode_pembayaran"
                             name="metode_pembayaran"
+                            required
                             class="w-full rounded-lg border border-[#e0dad4] bg-white px-3 py-2.5 text-[13px] text-[#261e1a] focus:border-[#6f4424] focus:outline-none"
                         >
-                            <option value="Tunai">Tunai</option>
-                            <option value="QRIS">QRIS</option>
+                            <option value="Tunai" @selected(old('metode_pembayaran', 'Tunai') === 'Tunai')>Tunai</option>
+                            <option value="QRIS" @selected(old('metode_pembayaran') === 'QRIS')>QRIS</option>
                         </select>
                     </x-ui.field>
 
@@ -119,8 +135,7 @@
                         Jika stok kurang: pesanan ditolak dan bahan yang kurang ditampilkan.
                     </p>
 
-                    {{-- Belum dihubungkan ke proses penyimpanan --}}
-                    <x-ui.button type="button" class="w-full">
+                    <x-ui.button id="tombol-simpan-pesanan" type="submit" disabled class="w-full">
                         Simpan Pesanan
                     </x-ui.button>
                 </form>
@@ -133,14 +148,29 @@
         document.addEventListener('DOMContentLoaded', function () {
             const menus = @json($menus);
             const keranjang = new Map();
+            const previousItems = @json($previousItems);
 
             const keranjangElement = document.getElementById('keranjang');
             const inputItems = document.getElementById('input-items');
+            const formPesanan = document.getElementById('form-pesanan');
+            const tombolSimpan = document.getElementById('tombol-simpan-pesanan');
 
             const subtotalElement = document.getElementById('subtotal');
             const serviceElement = document.getElementById('service');
             const pajakElement = document.getElementById('pajak');
             const totalElement = document.getElementById('total');
+
+            previousItems.forEach(({ id, jumlah }) => {
+                const menu = menus.find(item => Number(item.id) === Number(id));
+
+                if (menu) {
+                    keranjang.set(Number(id), {
+                        nama: menu.nama,
+                        harga: Number(menu.harga),
+                        jumlah: Number(jumlah)
+                    });
+                }
+            });
 
             const formatRupiah = (angka) => {
                 return 'Rp ' + new Intl.NumberFormat('id-ID', {
@@ -151,6 +181,7 @@
             function renderKeranjang() {
                 keranjangElement.innerHTML = '';
                 inputItems.innerHTML = '';
+                tombolSimpan.disabled = keranjang.size === 0;
 
                 if (keranjang.size === 0) {
                     keranjangElement.innerHTML = `
@@ -238,6 +269,12 @@
                 pajakElement.textContent = formatRupiah(pajak);
                 totalElement.textContent = formatRupiah(total);
             }
+
+            formPesanan.addEventListener('submit', function (event) {
+                if (keranjang.size === 0) {
+                    event.preventDefault();
+                }
+            });
 
             function ubahJumlah(id, perubahan) {
                 const item = keranjang.get(id);
