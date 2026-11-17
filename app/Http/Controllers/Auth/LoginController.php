@@ -13,58 +13,52 @@ class LoginController extends Controller
      */
     public function showLoginForm()
     {
-        // Menampilkan halaman login
         return view('auth.login');
     }
 
     /**
-     * Memproses data Login yang dikirim oleh pengguna
+     * Memproses login Kasir dan Manajer
      */
     public function login(Request $request)
     {
-
-        $expectedRole = $request->Route('expectedRole'); 
+        $expectedRole = $request->route('expectedRole');
 
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'username' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ]);
 
-        // Memeriksa kecocokan email dan password dengan data di database
         if (!Auth::attempt($credentials)) {
-            // Mengembalikan pengguna ke halaman login jika tidak cocok
             return back()->withErrors([
-                'email' => 'Email atau password tidak sesuai.',
-            ])->onlyInput('email');
+                'username' => 'Username atau password tidak sesuai.',
+            ])->onlyInput('username');
         }
 
-        // Mengambil data pengguna yang berhasil login
         $user = Auth::user();
 
-        
-         if (
+        // Memastikan akun memiliki role staf yang sesuai
+        if (
             !in_array($user->role, ['kasir', 'manajer'], true) ||
             ($expectedRole !== null && $user->role !== $expectedRole)
         ) {
-          
             Auth::logout();
+
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+
             return back()->withErrors([
-                'email' => 'Akun ini tidak memiliki akses ke website staf.',
-            ])->onlyInput('email');
+                'username' => 'Akun ini tidak memiliki akses ke halaman staf tersebut.',
+            ])->onlyInput('username');
         }
 
-        // Memperbarui session ID setelah login berhasil
+        // Memperbarui session setelah login berhasil
         $request->session()->regenerate();
 
-        // Mengarahkan manajer ke dashboard manajer
         if ($user->role === 'manajer') {
             return redirect('/manajer/dashboard');
         }
-       
-            return redirect('/kasir/dashboard');
-        
+
+        return redirect('/kasir/dashboard');
     }
 
     /**
@@ -72,16 +66,21 @@ class LoginController extends Controller
      */
     public function logout(Request $request)
     {
-        // Mengeluarkan pengguna dari sistem
+        $role = $request->user()?->role;
+
         Auth::logout();
 
-        // Menghapus session lama pengguna
         $request->session()->invalidate();
-
-        // Membuat token CSRF baru untuk keamanan
         $request->session()->regenerateToken();
 
-        // Mengarahkan pengguna kembali ke halaman login
+        if ($role === 'manajer') {
+            return redirect()->route('login.manajer');
+        }
+
+        if ($role === 'kasir') {
+            return redirect()->route('login.kasir');
+        }
+
         return redirect('/login');
     }
 }

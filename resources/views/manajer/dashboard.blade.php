@@ -1,46 +1,85 @@
+@extends('layouts.manajer')
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Manajer - Kedai Senja</title>
-</head>
-<body>
-    <h1>Dashboard Manajer</h1>
+@section('title', 'Dashboard Manajer')
+@section('heading', 'Dashboard - Peringatan Stok Menipis')
 
-    <p>Selamat datang di halaman Manajer Kedai Senja.</p>
-
-    <hr>
-    
-    <h2>Ringkasan Data</h2>
-
-    <div>
-        <h3>Total Menu</h3>
-        <p>{{ $totalMenu }}</p>
+@section('content')
+    {{-- Ringkasan data dari DashboardController, dipadatkan agar konten utama tetap dekat dengan desain Figma. --}}
+    <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div class="flex items-center justify-between gap-2 rounded-[10px] border border-[#e0dad4] bg-white px-3 py-2">
+            <p class="text-[11px] text-[#7d736c]">Total Menu</p>
+            <p class="text-[16px] font-semibold">{{ $totalMenu }}</p>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-[10px] border border-[#e0dad4] bg-white px-3 py-2">
+            <p class="text-[11px] text-[#7d736c]">Total Bahan Baku</p>
+            <p class="text-[16px] font-semibold">{{ $totalBahanBaku }}</p>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-[10px] border border-[#e0dad4] bg-white px-3 py-2">
+            <p class="text-[11px] text-[#7d736c]">Bahan Baku Menipis</p>
+            <p class="text-[16px] font-semibold text-[#c0392b]">{{ $bahanMenipis }}</p>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-[10px] border border-[#e0dad4] bg-white px-3 py-2">
+            <p class="text-[11px] text-[#7d736c]">Total Pesanan</p>
+            <p class="text-[16px] font-semibold">{{ $totalPesanan }}</p>
+        </div>
     </div>
 
-    <div>
-        <h3>Total Bahan Baku</h3>
-        <p>{{ $totalBahanBaku }}</p>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
+        {{-- Kolom 1: tabel bahan stok <= batas minimum --}}
+        <div class="flex min-w-0 flex-1 flex-col gap-3">
+            <p class="text-[13px] font-semibold">Bahan stok &lt;= batas minimum</p>
+
+            <div class="overflow-hidden rounded-lg border border-[#e0dad4] bg-white">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-[#f0e4d8] font-semibold">
+                        <tr>
+                            <th class="px-3.5 py-[11px]">Bahan</th>
+                            <th class="px-3.5 py-[11px]">Stok</th>
+                            <th class="px-3.5 py-[11px]">Batas Min</th>
+                            <th class="px-3.5 py-[11px]">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse (($daftarBahanMenipis ?? collect()) as $bahan)
+                            <tr>
+                                <td class="px-3.5 py-[11px]">{{ $bahan->nama_bahan }}</td>
+                                <td class="px-3.5 py-[11px]">{{ rtrim(rtrim(number_format($bahan->stok, 2, ',', '.'), '0'), ',') }} {{ $bahan->satuan }}</td>
+                                <td class="px-3.5 py-[11px]">{{ rtrim(rtrim(number_format($bahan->batas_minimum, 2, ',', '.'), '0'), ',') }} {{ $bahan->satuan }}</td>
+                                <td class="px-3.5 py-[11px] text-[#c0392b]">Menipis</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-3.5 py-[11px] text-[#7d736c]">Semua bahan berstatus Aman.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="text-[11px] text-[#7d736c]">Daftar kosong jika semua bahan berstatus Aman</p>
+        </div>
+
+        {{-- Kolom 2: catatan pengajuan restok --}}
+        <div class="flex min-w-0 flex-1 flex-col">
+            <x-ui.card>
+                <p class="text-[13px] font-semibold">Catatan Pengajuan Restok</p>
+
+                {{-- TODO: hubungkan ke controller (kolom pembelian_bahan.catatan_pengajuan) --}}
+                <form class="flex flex-col gap-2">
+                    <x-ui.field label="Bahan" name="id_bahan">
+                        <select id="id_bahan" name="id_bahan" class="w-full rounded-lg border border-[#e0dad4] bg-white px-3 py-2.5 text-[13px] text-[#261e1a] focus:border-[#6f4424] focus:outline-none">
+                            <option value="">Pilih bahan menipis</option>
+                            @foreach (($daftarBahanMenipis ?? collect()) as $bahan)
+                                <option value="{{ $bahan->id_bahan }}">{{ $bahan->nama_bahan }}</option>
+                            @endforeach
+                        </select>
+                    </x-ui.field>
+
+                    <x-ui.field label="Catatan" name="catatan" placeholder="Tulis catatan pengajuan" />
+
+                    <x-ui.button type="button" class="w-full">Simpan Catatan</x-ui.button>
+                </form>
+            </x-ui.card>
+        </div>
     </div>
-
-    <div>
-        <h3>Bahan Baku Menipis</h3>
-        <p>{{ $bahanMenipis }}</p>
-    </div>
-
-    <div>
-        <h3>Total Pesanan</h3>
-        <p>{{ $totalPesanan }}</p>
-    </div>
-
-    <p>Login sebagai: {{ Auth::user()->name }}</p>
-    <p>Role: {{ Auth::user()->role }}</p>
-
-    <form action="{{ route('logout') }}" method="POST">
-        @csrf
-        <button type="submit">Logout</button>
-    </form>
-</body>
-</html>
+@endsection
