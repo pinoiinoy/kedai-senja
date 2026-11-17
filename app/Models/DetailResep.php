@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DetailResep extends Model
 {
@@ -16,4 +17,13 @@ class DetailResep extends Model
         'jumlah_kebutuhan',
         'satuan',
     ];
+
+    public function resep(): BelongsTo
+    {
+        return $this->belongsTo(
+            Resep::class,
+            'id_resep',
+            'id_resep'
+        );
+    }
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 
 class Menu extends Model
@@ -18,6 +19,16 @@ class Menu extends Model
         'harga',
         'status_menu'
     ];
+
+    public function resep(): HasOne
+    {
+        return $this->hasOne(
+            Resep::class,
+            'id_menu',
+            'id_menu'
+        );
+    }
+
     public function detailPesanan(): HasMany
     {
         return $this->hasMany(
