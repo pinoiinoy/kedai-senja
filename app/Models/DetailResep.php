@@ -26,4 +26,13 @@ class DetailResep extends Model
             'id_resep'
         );
     }
+
+    public function bahanBaku(): BelongsTo
+    {
+        return $this->belongsTo(
+            BahanBaku::class,
+            'id_bahan',
+            'id_bahan'
+        );
+    }
 }

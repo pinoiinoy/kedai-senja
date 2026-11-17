@@ -10,7 +10,9 @@ class MenuController extends Controller
 {
     public function index()
     {
-        $menus = Menu::orderBy('id_menu', 'desc')->get();
+        $menus = Menu::with('resep.detailResep.bahanBaku')
+            ->orderBy('id_menu', 'desc')
+            ->get();
 
         return view('manajer.menu.index', compact('menus'));
     }
@@ -58,6 +60,12 @@ class MenuController extends Controller
     }
     public function destroy(Menu $menu)
     {
+        if ($menu->resep()->exists()) {
+            return redirect()
+                ->route('manajer.menu.index')
+                ->with('error', 'Menu tidak dapat dihapus karena masih memiliki formula resep.');
+        }
+
         if ($menu->detailPesanan()->exists()){
             return redirect()
                 ->route('manajer.menu.index')

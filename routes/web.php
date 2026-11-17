@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Manajer\DashboardController;
 use App\Http\Controllers\Manajer\MenuController;
 use App\Http\Controllers\Manajer\BahanBakuController;
+use App\Http\Controllers\Manajer\ResepController;
 
 // Halaman utama
 Route::get('/', function () {
@@ -70,6 +71,17 @@ Route::get('/manajer/menu/{menu}/edit', [MenuController::class,'edit'])
 Route::put('/manajer/menu/{menu}', [MenuController::class, 'update'])
     ->middleware(['auth', 'manajer'])
     ->name('manajer.menu.update');
+
+// Kelola formula resep untuk menu
+Route::get('/manajer/menu/{menu}/resep', [ResepController::class, 'edit'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.menu.resep.edit');
+Route::post('/manajer/menu/{menu}/resep', [ResepController::class, 'store'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.menu.resep.store');
+Route::put('/manajer/menu/{menu}/resep', [ResepController::class, 'update'])
+    ->middleware(['auth', 'manajer'])
+    ->name('manajer.menu.resep.update');
 
 // hapus menu
 Route::delete('/manajer/menu/{menu}', [MenuController::class, 'destroy'])
