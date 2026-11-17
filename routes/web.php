@@ -13,6 +13,7 @@ use App\Http\Controllers\Manajer\DashboardController;
 use App\Http\Controllers\Manajer\MenuController;
 use App\Http\Controllers\Manajer\BahanBakuController;
 use App\Http\Controllers\Manajer\ResepController;
+use App\Http\Controllers\Kasir\PesananController;
 
 
 // Halaman utama
@@ -209,9 +210,8 @@ Route::middleware(['auth', 'kasir'])
     ->group(function () {
 
         // Buat pesanan
-        Route::get('/pesanan/buat', fn () => view('kasir.pesanan.create'))
-            ->name('pesanan.create');
-
+        Route::get('/pesanan/buat', [PesananController::class, 'create'])
+    ->name('pesanan.create');
 
         // Detail pesanan
         Route::get('/pesanan/{id}', fn ($id) => view('kasir.pesanan.show', ['id' => $id]))
