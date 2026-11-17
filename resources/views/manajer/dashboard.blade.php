@@ -4,24 +4,24 @@
 @section('heading', 'Dashboard - Peringatan Stok Menipis')
 
 @section('content')
-    {{-- Ringkasan data (data asli dari DashboardController) --}}
-    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <x-ui.card>
+    {{-- Ringkasan data dari DashboardController, dipadatkan agar konten utama tetap dekat dengan desain Figma. --}}
+    <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div class="flex items-center justify-between gap-2 rounded-[10px] border border-[#e0dad4] bg-white px-3 py-2">
             <p class="text-[11px] text-[#7d736c]">Total Menu</p>
-            <p class="text-[22px] font-semibold">{{ $totalMenu }}</p>
-        </x-ui.card>
-        <x-ui.card>
+            <p class="text-[16px] font-semibold">{{ $totalMenu }}</p>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-[10px] border border-[#e0dad4] bg-white px-3 py-2">
             <p class="text-[11px] text-[#7d736c]">Total Bahan Baku</p>
-            <p class="text-[22px] font-semibold">{{ $totalBahanBaku }}</p>
-        </x-ui.card>
-        <x-ui.card>
+            <p class="text-[16px] font-semibold">{{ $totalBahanBaku }}</p>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-[10px] border border-[#e0dad4] bg-white px-3 py-2">
             <p class="text-[11px] text-[#7d736c]">Bahan Baku Menipis</p>
-            <p class="text-[22px] font-semibold text-[#c0392b]">{{ $bahanMenipis }}</p>
-        </x-ui.card>
-        <x-ui.card>
+            <p class="text-[16px] font-semibold text-[#c0392b]">{{ $bahanMenipis }}</p>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-[10px] border border-[#e0dad4] bg-white px-3 py-2">
             <p class="text-[11px] text-[#7d736c]">Total Pesanan</p>
-            <p class="text-[22px] font-semibold">{{ $totalPesanan }}</p>
-        </x-ui.card>
+            <p class="text-[16px] font-semibold">{{ $totalPesanan }}</p>
+        </div>
     </div>
 
     <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
