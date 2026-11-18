@@ -341,10 +341,10 @@ Keputusan implementasi berikut digunakan sebagai acuan teknis dan harus dicocokk
 | Mata uang | Rupiah (Rp) |
 | Biaya layanan | 5% |
 | Pajak | 10% setelah biaya layanan ditambahkan |
-| Status pesanan | Baru → Diproses → Selesai |
+| Status pesanan | Baru → Diproses → Siap diambil → Selesai |
 | Stok | Berkurang berdasarkan resep dan jumlah pesanan |
 | Harga historis | Disimpan pada detail transaksi saat pesanan dibuat |
-| Supplier API | Dipanggil dari backend dan memiliki fallback |
+| Supplier API | Belum terhubung; PO disimpan secara lokal |
 
 ### Aturan implementasi penting
 
@@ -357,7 +357,7 @@ Keputusan implementasi berikut digunakan sebagai acuan teknis dan harus dicocokk
 7. Harga historis pada struk tidak boleh berubah ketika harga jual menu diperbarui.
 8. Manajer memiliki hak pengelolaan data dan laporan sesuai ketentuan.
 9. Pelanggan hanya dapat melihat pesanan miliknya.
-10. Kegagalan Supplier API tidak boleh membuat aplikasi utama berhenti digunakan.
+10. Jika Supplier API diintegrasikan nanti, kegagalannya tidak boleh membuat aplikasi utama berhenti digunakan.
 
 ### Keputusan tambahan
 
@@ -390,6 +390,35 @@ Keputusan implementasi berikut digunakan sebagai acuan teknis dan harus dicocokk
 
 Butir 4 dan 7 merupakan kriteria inti yang harus diperhatikan secara khusus.
 
+## Status Implementasi Web Kasir dan Manajer
+
+Alur web berikut sudah memiliki route, penyimpanan database, dan pengujian fitur:
+
+- Kasir membuat pesanan multi-menu; sistem memvalidasi resep dan stok, menghitung biaya layanan 5% serta pajak 10%, mencatat penggunaan bahan, dan mengurangi stok dalam satu transaksi.
+- Kasir mengubah status secara berurutan: Baru → Diproses → Siap diambil → Selesai. Pembatalan hanya untuk pesanan Baru yang belum lunas dan mengembalikan jumlah bahan yang disimpan saat pesanan dibuat.
+- Kasir mencatat pembayaran tunai (termasuk uang diterima dan kembalian), melihat detail historis, dan mencetak struk.
+- Manajer mengelola menu, resep, bahan baku, harga satuan bahan, supplier, catatan restok, stok masuk, PO, penerimaan/retur, dan laporan.
+
+Jalankan migration setelah menarik perubahan:
+
+```bash
+php artisan migrate
+```
+
+Jalankan pengujian:
+
+```bash
+php artisan test
+```
+
+### Integrasi yang masih memerlukan pihak eksternal
+
+- Konfirmasi QRIS pada versi web saat ini dicatat manual oleh Kasir. Payment gateway belum dihubungkan; diperlukan provider, kontrak API/webhook, dan kredensial.
+- PO dicatat secara lokal. Pengiriman PO dan pembaruan harga lewat Supplier API belum dihubungkan; diperlukan dokumentasi API dan kredensial Supplier.
+- Harga bahan yang dipakai untuk HPP berasal dari nilai tersimpan pada bahan baku atau harga saat penerimaan PO.
+- Fitur reset password Kasir menyiapkan password sementara dan menandai pelanggan wajib menggantinya. Aplikasi/login pelanggan belum tersedia di repository ini untuk menegakkan perubahan tersebut pada login berikutnya.
+- Penerimaan PO web memproses seluruh item PO sekaligus, sesuai alur skenario saat ini; penerimaan parsial belum tersedia.
+
 ### Fitur opsional
 
 Fitur berikut dikerjakan setelah seluruh fitur wajib stabil:
@@ -402,21 +431,17 @@ Fitur berikut dikerjakan setelah seluruh fitur wajib stabil:
 
 ## 9. Belum Selesai / Keterbatasan
 
-Bagian ini diperbarui sesuai kondisi proyek yang sebenarnya.
-
-| Bagian | Kondisi saat ini | Rencana |
+| Bagian | Kondisi saat ini | Langkah berikutnya |
 |---|---|---|
-| Backend Laravel | Proyek Laravel sudah dibuat | Implementasi modul dan proses bisnis |
-| Database | Database belum selesai dirancang dan dimigrasikan | Membuat migration, relasi, dan constraint |
-| Website Kasir | Belum diimplementasikan | Mengikuti rancangan UI/UX |
-| Website Manajer | Belum diimplementasikan | Mengikuti rancangan UI/UX |
-| REST API | Belum diimplementasikan | Membuat endpoint dan autentikasi API |
-| Aplikasi Ionic | Belum diimplementasikan | Membuat halaman dan integrasi API |
-| APK Android | Belum dibangun | Build menggunakan Capacitor |
-| Supplier API | Belum diintegrasikan | Implementasi koneksi dan fallback |
-| Pengujian | Belum dilakukan secara menyeluruh | Menguji 14 kriteria penerimaan |
+| Web Kasir dan Manajer | Alur operasional inti sudah tersambung dan memiliki tes fitur | Uji manual dengan akun serta data demo setelah migration diterapkan |
+| QRIS | Pencatatan konfirmasi manual; belum terhubung ke payment gateway | Tentukan provider, API, dan webhook pembayaran |
+| Supplier API | PO tersimpan secara lokal; tidak dikirim otomatis | Dapatkan kontrak API dan kredensial Supplier |
+| Login/reset pelanggan | Reset membuat password sementara dan menandai wajib ganti | Implementasikan registrasi, login, dan validasi flag pada aplikasi/API pelanggan |
+| Aplikasi pelanggan / APK | Belum tersedia pada repository ini | Implementasikan alur pelanggan dan sinkronkan status/struk dengan API |
+| Impor CSV | Belum diimplementasikan | Implementasikan impor dan validasi data awal |
+| Pengujian penerimaan | Tes otomatis web inti tersedia; belum menggantikan uji semua 14 kriteria | Lakukan uji manual end-to-end dan lengkapi tes integrasi eksternal |
 
-Perbarui tabel ini setiap kali ada perubahan kondisi pengerjaan. Jangan mengklaim fitur selesai jika belum diuji.
+Fitur tidak boleh diklaim terhubung ke layanan eksternal sebelum uji integrasinya berhasil.
 
 ## 10. Referensi dan Bantuan
 
