@@ -155,12 +155,6 @@ Route::put('/manajer/bahan-baku/{id}', [BahanBakuController::class, 'update'])
     ->name('manajer.bahan-baku.update');
 
 
-// Hapus bahan baku
-Route::delete('/manajer/bahan-baku/{id}', [BahanBakuController::class, 'destroy'])
-    ->middleware(['auth', 'manajer'])
-    ->name('manajer.bahan-baku.destroy');
-
-
 // Dashboard Kasir
 Route::get('/kasir/dashboard', [KasirDashboardController::class, 'index'])
     ->middleware(['auth', 'kasir'])

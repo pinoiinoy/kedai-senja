@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use App\Models\BahanBaku;
-use App\Models\CatatanRestok;
-use App\Models\DetailPembelianBahan;
-use App\Models\DetailPenggunaanBahan;
 use App\Models\DetailResep;
 use App\Models\RiwayatStok;
 use Illuminate\Http\Request;
@@ -200,29 +197,4 @@ class BahanBakuController extends Controller
         }
     }
 
-    public function destroy($id)
-    {
-        $bahan = BahanBaku::findOrFail($id);
-
-        $memilikiRiwayat = RiwayatStok::where('id_bahan', $bahan->id_bahan)->exists()
-            || DetailResep::where('id_bahan', $bahan->id_bahan)->exists()
-            || DetailPenggunaanBahan::where('id_bahan', $bahan->id_bahan)->exists()
-            || DetailPembelianBahan::where('id_bahan', $bahan->id_bahan)->exists()
-            || CatatanRestok::where('id_bahan', $bahan->id_bahan)->exists();
-
-        if ($memilikiRiwayat) {
-            return redirect()
-                ->route('manajer.bahan-baku.index')
-                ->with(
-                    'error',
-                    'Bahan baku tidak dapat dihapus karena sudah memiliki riwayat stok.'
-                );
-        }
-
-        $bahan->delete();
-
-        return redirect()
-            ->route('manajer.bahan-baku.index')
-            ->with('success', 'Bahan baku berhasil dihapus.');
-    }
 }

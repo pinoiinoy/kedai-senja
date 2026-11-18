@@ -50,17 +50,6 @@
                             <div class="flex items-center gap-3">
                                 {{-- Tombol Edit --}}
                                 <a href="{{ route('manajer.bahan-baku.edit', $bahan->id_bahan) }}" class="font-semibold text-[#6f4424] hover:underline">Ubah</a>
-
-                                {{-- Tombol Hapus --}}
-                                <form
-                                    action="{{ route('manajer.bahan-baku.destroy', $bahan->id_bahan) }}"
-                                    method="POST"
-                                    onsubmit="return confirm('Apakah kamu yakin ingin menghapus bahan baku ini?');"
-                                >
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="cursor-pointer font-semibold text-[#c0392b] hover:underline">Hapus</button>
-                                </form>
                             </div>
                         </td>
                     </tr>
