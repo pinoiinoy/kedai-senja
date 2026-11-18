@@ -8,12 +8,19 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 
 use App\Http\Controllers\Kasir\MenuController as KasirMenuController;
+use App\Http\Controllers\Kasir\DashboardController as KasirDashboardController;
 
 use App\Http\Controllers\Manajer\DashboardController;
 use App\Http\Controllers\Manajer\MenuController;
 use App\Http\Controllers\Manajer\BahanBakuController;
 use App\Http\Controllers\Manajer\ResepController;
+use App\Http\Controllers\Manajer\CatatanRestokController;
+use App\Http\Controllers\Manajer\LaporanController;
+use App\Http\Controllers\Manajer\PengadaanController;
+use App\Http\Controllers\Manajer\StokMasukController;
+use App\Http\Controllers\Manajer\SupplierController;
 use App\Http\Controllers\Kasir\PesananController;
+use App\Http\Controllers\Kasir\ResetPasswordController;
 
 
 // Halaman utama
@@ -155,11 +162,9 @@ Route::delete('/manajer/bahan-baku/{id}', [BahanBakuController::class, 'destroy'
 
 
 // Dashboard Kasir
-Route::get('/kasir/dashboard', function () {
-    abort_unless(Auth::user()?->role === 'kasir', 403);
-
-    return view('kasir.dashboard');
-})->middleware('auth')->name('kasir.dashboard');
+Route::get('/kasir/dashboard', [KasirDashboardController::class, 'index'])
+    ->middleware(['auth', 'kasir'])
+    ->name('kasir.dashboard');
 
 
 // Grup route Manajer
@@ -168,29 +173,53 @@ Route::middleware(['auth', 'manajer'])
     ->name('manajer.')
     ->group(function () {
 
-        // Pengadaan bahan baku
-        Route::get('/pengadaan', fn () => view('manajer.pengadaan.index'))
-            ->name('pengadaan.index');
+        Route::post('/catatan-restok', [CatatanRestokController::class, 'store'])
+            ->name('catatan-restok.store');
 
-        Route::get('/pengadaan/buat', fn () => view('manajer.pengadaan.create'))
+        // Pengadaan bahan baku
+        Route::get('/pengadaan', [PengadaanController::class, 'index'])
+            ->name('pengadaan.index');
+        
+        // Sinkronisasi harga bahan baku dari API Supplier (Varian C)
+        Route::post('/bahan-baku/sinkronisasi', [BahanBakuController::class, 'sinkronisasiHargaSupplier'])
+            ->name('bahan-baku.sinkronisasi');
+
+        Route::get('/pengadaan/buat', [PengadaanController::class, 'create'])
             ->name('pengadaan.create');
 
-        Route::get('/pengadaan/{id}', fn ($id) => view('manajer.pengadaan.show', ['id' => $id]))
+        Route::post('/pengadaan', [PengadaanController::class, 'store'])
+            ->name('pengadaan.store');
+
+        Route::get('/pengadaan/{id}', [PengadaanController::class, 'show'])
             ->whereNumber('id')
             ->name('pengadaan.show');
 
-        Route::get('/pengadaan/{id}/retur', fn ($id) => view('manajer.pengadaan.retur', ['id' => $id]))
+        Route::post('/pengadaan/{id}/terima', [PengadaanController::class, 'receive'])
+            ->whereNumber('id')
+            ->name('pengadaan.terima');
+
+        Route::get('/pengadaan/{id}/retur', [PengadaanController::class, 'showReturn'])
             ->whereNumber('id')
             ->name('pengadaan.retur');
 
+        Route::post('/pengadaan/{id}/retur', [PengadaanController::class, 'markReturned'])
+            ->whereNumber('id')
+            ->name('pengadaan.retur.proses');
+
+        Route::resource('/supplier', SupplierController::class)
+            ->except(['show'])
+            ->parameters(['supplier' => 'id'])
+            ->names('supplier');
 
         // Stok masuk
-        Route::get('/stok-masuk', fn () => view('manajer.stok-masuk'))
+        Route::get('/stok-masuk', [StokMasukController::class, 'index'])
             ->name('stok-masuk');
 
+        Route::post('/stok-masuk', [StokMasukController::class, 'store'])
+            ->name('stok-masuk.store');
 
         // Laporan
-        Route::get('/laporan', fn () => view('manajer.laporan'))
+        Route::get('/laporan', [LaporanController::class, 'index'])
             ->name('laporan');
 
 
@@ -211,25 +240,38 @@ Route::middleware(['auth', 'kasir'])
 
         // Buat pesanan
         Route::get('/pesanan/buat', [PesananController::class, 'create'])
-    ->name('pesanan.create');
+            ->name('pesanan.create');
+
+        // Proses simpan pesanan
+        Route::post('/pesanan', [PesananController::class, 'store'])
+            ->name('pesanan.store');
 
         // Detail pesanan
-        Route::get('/pesanan/{id}', fn ($id) => view('kasir.pesanan.show', ['id' => $id]))
+        Route::get('/pesanan/{id}', [PesananController::class, 'show'])
             ->whereNumber('id')
             ->name('pesanan.show');
 
+        Route::put('/pesanan/{id}/status', [PesananController::class, 'updateStatus'])
+            ->whereNumber('id')
+            ->name('pesanan.status');
 
         // Batalkan pesanan
-        Route::get('/pesanan/{id}/batalkan', fn ($id) => view('kasir.pesanan.batal', ['id' => $id]))
+        Route::get('/pesanan/{id}/batalkan', [PesananController::class, 'showCancellation'])
             ->whereNumber('id')
             ->name('pesanan.batal');
 
+        Route::post('/pesanan/{id}/batalkan', [PesananController::class, 'cancel'])
+            ->whereNumber('id')
+            ->name('pesanan.batal.proses');
 
         // Pembayaran pesanan
-        Route::get('/pesanan/{id}/pembayaran', fn ($id) => view('kasir.pesanan.pembayaran', ['id' => $id]))
+        Route::get('/pesanan/{id}/pembayaran', [PesananController::class, 'showPayment'])
             ->whereNumber('id')
             ->name('pesanan.pembayaran');
 
+        Route::post('/pesanan/{id}/pembayaran', [PesananController::class, 'processPayment'])
+            ->whereNumber('id')
+            ->name('pesanan.pembayaran.proses');
 
         // Daftar menu
         Route::get('/menu', [KasirMenuController::class, 'index'])
@@ -239,6 +281,9 @@ Route::middleware(['auth', 'kasir'])
         // Reset password pelanggan
         Route::get('/reset-password', fn () => view('kasir.reset-password'))
             ->name('reset-password');
+
+        Route::post('/reset-password', [ResetPasswordController::class, 'store'])
+            ->name('reset-password.process');
 
 
         // Ganti password Kasir

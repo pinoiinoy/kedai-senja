@@ -4,8 +4,16 @@
 @section('heading', 'Kelola Bahan Baku')
 
 @section('content')
-    <div>
+    <div class="flex justify-between items-center mb-4">
         <x-ui.button :href="route('manajer.bahan-baku.create')">+ Tambah Bahan</x-ui.button>
+
+        {{-- Tombol Sinkronisasi API Supplier Varian C --}}
+        <form action="{{ route('manajer.bahan-baku.sinkronisasi') }}" method="POST">
+            @csrf
+            <button type="submit" class="bg-[#6f4424] hover:bg-[#58351b] text-white px-4 py-2 rounded-md text-xs font-semibold shadow transition duration-150">
+                🔄 Sinkronisasi Harga Supplier
+            </button>
+        </form>
     </div>
 
     <div class="overflow-hidden rounded-lg border border-[#e0dad4] bg-white">

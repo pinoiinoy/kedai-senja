@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Manajer;
 
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use App\Models\BahanBaku;
 use App\Models\CatatanRestok;
@@ -21,6 +23,59 @@ class BahanBakuController extends Controller
         $bahanBaku = BahanBaku::orderBy('id_bahan', 'desc')->get();
 
         return view('manajer.bahan-baku.index', compact('bahanBaku'));
+    }
+
+    public function sinkronisasiHargaSupplier()
+    {
+        $url = env('LAYANAN_URL', 'https://ukksmkn1katapang.next-it.co.id/kafe') . '/harga-bahan';
+        $apiKey = env('LAYANAN_API_KEY', 'lVWMc6V2SXhkeXjRMioax61WUuRhy2VW');
+
+        try {
+            // Melakukan request GET ke layanan supplier dengan header X-API-Key dan timeout 5 detik
+            $response = Http::withHeaders([
+                'X-API-Key' => $apiKey,
+            ])->timeout(5)->get($url);
+
+            // Jika berhasil (Status 200)
+            if ($response->successful()) {
+                $result = $response->json();
+                $tanggalPembaruan = $result['diperbarui'] ?? now();
+                $dataBahan = $result['data'] ?? [];
+
+                DB::transaction(function () use ($dataBahan, $tanggalPembaruan) {
+                    foreach ($dataBahan as $item) {
+                        // Update berdasarkan kecocokan nama bahan di database lokal
+                        BahanBaku::where('nama_bahan', 'LIKE', '%' . $item['nama'] . '%')
+                            ->update([
+                                'harga_per_satuan' => $item['harga_per_satuan'],
+                                'satuan' => $item['satuan_dasar'],
+                                'harga_diperbarui_pada' => $tanggalPembaruan,
+                            ]);
+                    }
+                });
+
+                return redirect()
+                    ->route('manajer.bahan-baku.index')
+                    ->with('success', 'Harga bahan baku berhasil disinkronkan dengan Supplier.');
+            }
+
+            // Jika status 401 atau error lain dari server, jalankan fallback
+            return $this->handleFallbackSupplier('API key tidak valid atau akses ditolak oleh server.');
+
+        } catch (\Exception $e) {
+            // Jika koneksi timeout atau layanan mati, jalankan fallback
+            return $this->handleFallbackSupplier($e->getMessage());
+        }
+    }
+
+    private function handleFallbackSupplier(string $pesanError)
+    {
+        // Perilaku fallback Varian C: Sistem tetap berfungsi menggunakan harga terakhir yang tersimpan
+        Log::warning('Layanan Supplier Kafe tidak tersedia: ' . $pesanError);
+
+        return redirect()
+            ->route('manajer.bahan-baku.index')
+            ->with('warning', 'Layanan supplier tidak tersedia. Sistem menggunakan harga terakhir yang tersimpan.');
     }
 
     public function create()
