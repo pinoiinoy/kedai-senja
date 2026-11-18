@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Database\Seeders\ManagerSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -140,8 +141,9 @@ class StaffLoginTest extends TestCase
 
     public function test_username_migration_backfills_staff_and_leaves_customer_accounts_untouched(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 1, '--force' => true])
-            ->assertExitCode(0);
+        DB::table('migrations')
+            ->where('migration', '2026_11_17_063300_add_username_to_users_table')
+            ->delete();
 
         $manager = User::factory()->create([
             'email' => 'Cafe+Ops@example.test',
@@ -156,7 +158,10 @@ class StaffLoginTest extends TestCase
             'role' => 'pelanggan',
         ]);
 
-        $this->artisan('migrate', ['--force' => true])
+        $this->artisan('migrate', [
+            '--path' => 'database/migrations/2026_11_17_063300_add_username_to_users_table.php',
+            '--force' => true,
+        ])
             ->assertExitCode(0);
 
         $this->assertDatabaseHas('users', [

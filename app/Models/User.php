@@ -26,6 +26,8 @@ class User extends Authenticatable
         'name',
         'email',
         'username',
+        'no_hp',
+        'wajib_ganti_password',
         'password',
         'role',
     ];
@@ -50,6 +52,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'wajib_ganti_password' => 'boolean',
         ];
     }
     public function pesanan(): HasMany
