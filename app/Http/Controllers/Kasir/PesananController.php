@@ -72,8 +72,8 @@ class PesananController extends Controller
                 ];
             });
 
-        $previousItems = collect($request->session()->getOldInput('items', []))
-            ->filter(fn ($item): bool => is_array($item))
+       $previousItems = collect($request->old('items', []))
+    ->filter(fn ($item): bool => is_array($item))
             ->map(function (array $item): ?array {
                 $id = filter_var($item['id_menu'] ?? null, FILTER_VALIDATE_INT);
                 $jumlah = filter_var($item['jumlah'] ?? null, FILTER_VALIDATE_INT);
