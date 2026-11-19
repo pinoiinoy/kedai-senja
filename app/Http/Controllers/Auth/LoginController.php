@@ -18,10 +18,6 @@ class LoginController extends Controller
         return view('auth.login');
     }
 
-    /**
-     * Memproses login Kasir dan Manajer. Peran ditentukan dari kolom users.role,
-     * bukan dari alamat halaman login yang dipakai.
-     */
     public function login(Request $request)
     {
         $credentials = $request->validate([
@@ -37,7 +33,7 @@ class LoginController extends Controller
 
         $user = Auth::user();
 
-        // Hanya akun staf (kasir / manajer) yang boleh masuk lewat halaman ini
+        
         if (!in_array($user->role, ['kasir', 'manajer'], true)) {
             Auth::logout();
 
@@ -49,15 +45,13 @@ class LoginController extends Controller
             ])->onlyInput('username');
         }
 
-        // Memperbarui session setelah login berhasil
+       
         $request->session()->regenerate();
 
         return $this->redirectBerdasarkanRole($user);
     }
 
-    /**
-     * Memproses logout. Semua peran kembali ke halaman login staf yang sama.
-     */
+   
     public function logout(Request $request)
     {
         Auth::logout();
@@ -68,9 +62,7 @@ class LoginController extends Controller
         return redirect()->route('login');
     }
 
-    /**
-     * Mengarahkan pengguna ke dashboard sesuai perannya.
-     */
+    
     private function redirectBerdasarkanRole(User $user)
     {
         return match ($user->role) {

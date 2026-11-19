@@ -1,8 +1,6 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ChangePasswordController;
@@ -28,18 +26,17 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-//Login staf: Kasir dan Manajer memakai Satu halaman login yang sama
-Route::get('/login', [LoginController::class, 'showLoginFrom'])
+
+// Login staf: Kasir dan Manajer memakai SATU halaman login yang sama
+Route::get('/login', [LoginController::class, 'showLoginForm'])
     ->name('login');
 
 Route::post('/login', [LoginController::class, 'login'])
     ->name('login.process');
 
-//Alamat lama tetap hidup, tetapi langsung diarahkan ke login staff
+// Alamat lama tetap hidup, tetapi langsung diarahkan ke login staf
 Route::redirect('/login/manajer', '/login');
 Route::redirect('/login/kasir', '/login');
-
-
 
 
 // Logout
@@ -149,13 +146,13 @@ Route::middleware(['auth', 'manajer'])
         Route::post('/catatan-restok', [CatatanRestokController::class, 'store'])
             ->name('catatan-restok.store');
 
-        // Pengadaan bahan baku
-        Route::get('/pengadaan', [PengadaanController::class, 'index'])
-            ->name('pengadaan.index');
-        
         // Sinkronisasi harga bahan baku dari API Supplier (Varian C)
         Route::post('/bahan-baku/sinkronisasi', [BahanBakuController::class, 'sinkronisasiHargaSupplier'])
             ->name('bahan-baku.sinkronisasi');
+
+        // Pengadaan bahan baku
+        Route::get('/pengadaan', [PengadaanController::class, 'index'])
+            ->name('pengadaan.index');
 
         Route::get('/pengadaan/buat', [PengadaanController::class, 'create'])
             ->name('pengadaan.create');
