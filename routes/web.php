@@ -28,39 +28,18 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-
-// Login umum
-Route::get('/login', [LoginController::class, 'showLoginForm'])
+//Login staf: Kasir dan Manajer memakai Satu halaman login yang sama
+Route::get('/login', [LoginController::class, 'showLoginFrom'])
     ->name('login');
 
-
-// Halaman login Manajer
-Route::get('/login/manajer', function () {
-    return view('auth.login-manajer');
-})->name('login.manajer');
-
-
-// Halaman login Kasir
-Route::get('/login/kasir', function () {
-    return view('auth.login-kasir');
-})->name('login.kasir');
-
-
-// Proses login Manajer
-Route::post('/login/manajer', [LoginController::class, 'login'])
-    ->defaults('expectedRole', 'manajer')
-    ->name('login.manajer.process');
-
-
-// Proses login Kasir
-Route::post('/login/kasir', [LoginController::class, 'login'])
-    ->defaults('expectedRole', 'kasir')
-    ->name('login.kasir.process');
-
-
-// Proses login umum
 Route::post('/login', [LoginController::class, 'login'])
     ->name('login.process');
+
+//Alamat lama tetap hidup, tetapi langsung diarahkan ke login staff
+Route::redirect('/login/manajer', '/login');
+Route::redirect('/login/kasir', '/login');
+
+
 
 
 // Logout
