@@ -24,55 +24,110 @@ class BahanBakuController extends Controller
 
     public function sinkronisasiHargaSupplier()
     {
-        $url = env('LAYANAN_URL', 'https://ukksmkn1katapang.next-it.co.id/kafe') . '/harga-bahan';
-        $apiKey = env('LAYANAN_API_KEY', 'lVWMc6V2SXhkeXjRMioax61WUuRhy2VW');
+        $base = config('services.supplier.url');
+        $apiKey = config('services.supplier.key');
+
+        if (blank($base) || blank($apiKey)) {
+            return $this->handleFallbackSupplier(
+                'Konfigurasi layanan Supplier belum diisi.'
+            );
+        }
+
+        $url = rtrim($base, '/') . '/harga-bahan';
 
         try {
-            // Melakukan request GET ke layanan supplier dengan header X-API-Key dan timeout 5 detik
             $response = Http::withHeaders([
                 'X-API-Key' => $apiKey,
             ])->timeout(5)->get($url);
 
-            // Jika berhasil (Status 200)
-            if ($response->successful()) {
-                $result = $response->json();
-                $tanggalPembaruan = $result['diperbarui'] ?? now();
-                $dataBahan = $result['data'] ?? [];
-
-                DB::transaction(function () use ($dataBahan, $tanggalPembaruan) {
-                    foreach ($dataBahan as $item) {
-                        // Update berdasarkan kecocokan nama bahan di database lokal
-                        BahanBaku::where('nama_bahan', 'LIKE', '%' . $item['nama'] . '%')
-                            ->update([
-                                'harga_per_satuan' => $item['harga_per_satuan'],
-                                'satuan' => $item['satuan_dasar'],
-                                'harga_diperbarui_pada' => $tanggalPembaruan,
-                            ]);
-                    }
-                });
-
-                return redirect()
-                    ->route('manajer.bahan-baku.index')
-                    ->with('success', 'Harga bahan baku berhasil disinkronkan dengan Supplier.');
+            if (!$response->successful()) {
+                return $this->handleFallbackSupplier(
+                    'API Supplier memberikan respons HTTP ' . $response->status()
+                );
             }
 
-            // Jika status 401 atau error lain dari server, jalankan fallback
-            return $this->handleFallbackSupplier('API key tidak valid atau akses ditolak oleh server.');
+            $result = $response->json();
 
-        } catch (\Exception $e) {
-            // Jika koneksi timeout atau layanan mati, jalankan fallback
+            if (
+                !is_array($result) ||
+                !isset($result['data']) ||
+                !is_array($result['data'])
+            ) {
+                return $this->handleFallbackSupplier(
+                    'Format data dari API Supplier tidak sesuai.'
+                );
+            }
+
+            $norm = fn (string $s): string => mb_strtolower(
+                preg_replace('/\s+/', ' ', trim($s)) ?? ''
+            );
+
+            $lokal = BahanBaku::all()->keyBy(
+                fn ($b) => $norm($b->nama_bahan)
+            );
+
+            $tanggalPembaruan = $result['diperbarui'] ?? now();
+            $dataBahan = $result['data'];
+
+            DB::transaction(function () use (
+                $dataBahan,
+                $tanggalPembaruan,
+                $lokal,
+                $norm
+            ) {
+                foreach ($dataBahan as $item) {
+                    if (
+                        !is_array($item) ||
+                        !isset(
+                            $item['nama'],
+                            $item['satuan_dasar'],
+                            $item['harga_per_satuan']
+                        ) ||
+                        !is_numeric($item['harga_per_satuan'])
+                    ) {
+                        continue;
+                    }
+
+                    $bahan = $lokal->get($norm($item['nama']));
+
+                    if (
+                        !$bahan ||
+                        $bahan->satuan !== $item['satuan_dasar']
+                    ) {
+                        continue;
+                    }
+
+                    $bahan->update([
+                        'harga_per_satuan' => $item['harga_per_satuan'],
+                        'harga_diperbarui_pada' => $tanggalPembaruan,
+                    ]);
+                }
+            });
+
+            return redirect()
+                ->route('manajer.bahan-baku.index')
+                ->with(
+                    'success',
+                    'Harga bahan baku berhasil disinkronkan dengan Supplier.'
+                );
+
+        } catch (\Throwable $e) {
             return $this->handleFallbackSupplier($e->getMessage());
         }
     }
 
     private function handleFallbackSupplier(string $pesanError)
     {
-        // Perilaku fallback Varian C: Sistem tetap berfungsi menggunakan harga terakhir yang tersimpan
-        Log::warning('Layanan Supplier Kafe tidak tersedia: ' . $pesanError);
+        Log::warning(
+            'Layanan Supplier Kafe tidak tersedia: ' . $pesanError
+        );
 
         return redirect()
             ->route('manajer.bahan-baku.index')
-            ->with('warning', 'Layanan supplier tidak tersedia. Sistem menggunakan harga terakhir yang tersimpan.');
+            ->with(
+                'warning',
+                'Layanan supplier tidak tersedia. Sistem menggunakan harga terakhir yang tersimpan.'
+            );
     }
 
     public function create()
@@ -99,7 +154,10 @@ class BahanBakuController extends Controller
                 'satuan' => $validated['satuan'],
                 'batas_minimum' => $validated['batas_minimum'],
                 'harga_per_satuan' => $validated['harga_per_satuan'],
-                'harga_diperbarui_pada' => (float) $validated['harga_per_satuan'] > 0 ? now() : null,
+                'harga_diperbarui_pada' =>
+                    (float) $validated['harga_per_satuan'] > 0
+                        ? now()
+                        : null,
             ]);
 
             RiwayatStok::create([
@@ -137,19 +195,27 @@ class BahanBakuController extends Controller
         $this->ensureUniqueName($validated['nama_bahan'], $id);
 
         DB::transaction(function () use ($id, $validated) {
-            $bahan = BahanBaku::query()->lockForUpdate()->findOrFail($id);
+            $bahan = BahanBaku::query()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
             if (
-                $bahan->satuan !== $validated['satuan']
-                && DetailResep::where('id_bahan', $bahan->id_bahan)->exists()
+                $bahan->satuan !== $validated['satuan'] &&
+                DetailResep::where('id_bahan', $bahan->id_bahan)->exists()
             ) {
                 throw ValidationException::withMessages([
                     'satuan' => 'Satuan tidak dapat diubah selama bahan ini digunakan pada resep. Perbarui resep dengan konversi yang benar terlebih dahulu.',
                 ]);
             }
 
-            $selisih = round((float) $validated['stok'] - (float) $bahan->stok, 2);
-            $hargaBerubah = (float) $validated['harga_per_satuan']
-                !== (float) $bahan->harga_per_satuan;
+            $selisih = round(
+                (float) $validated['stok'] - (float) $bahan->stok,
+                2
+            );
+
+            $hargaBerubah =
+                (float) $validated['harga_per_satuan'] !==
+                (float) $bahan->harga_per_satuan;
 
             $bahan->update([
                 ...$validated,
@@ -177,15 +243,21 @@ class BahanBakuController extends Controller
             ->with('success', 'Data bahan baku berhasil diperbarui.');
     }
 
-    private function ensureUniqueName(string $name, ?int $ignoreId = null): void
-    {
+    private function ensureUniqueName(
+        string $name,
+        ?int $ignoreId = null
+    ): void {
         $normalize = static fn (string $value): string => mb_strtolower(
             preg_replace('/\s+/', ' ', trim($value)) ?? ''
         );
+
         $normalizedName = $normalize($name);
 
         $existingNames = BahanBaku::query()
-            ->when($ignoreId !== null, fn ($query) => $query->where('id_bahan', '!=', $ignoreId))
+            ->when(
+                $ignoreId !== null,
+                fn ($query) => $query->where('id_bahan', '!=', $ignoreId)
+            )
             ->pluck('nama_bahan');
 
         foreach ($existingNames as $existingName) {
@@ -196,5 +268,4 @@ class BahanBakuController extends Controller
             }
         }
     }
-
 }

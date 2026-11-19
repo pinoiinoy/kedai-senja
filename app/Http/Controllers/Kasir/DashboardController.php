@@ -11,7 +11,6 @@ class DashboardController extends Controller
     private const ORDER_STATUSES = [
         'Baru',
         'Diproses',
-        'Siap diambil',
         'Selesai',
         'Dibatalkan',
     ];

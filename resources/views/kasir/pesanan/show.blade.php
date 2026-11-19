@@ -31,7 +31,7 @@
 
         <div class="flex min-w-0 flex-1 flex-col gap-3">
             <x-ui.card>
-                <p class="text-xs text-[#7d736c]">Alur status: Baru &gt; Diproses &gt; Siap diambil &gt; Selesai</p>
+                <p class="text-xs text-[#7d736c]">Alur status: Baru &gt; Diproses &gt; Selesai</p>
                 <div class="flex gap-2 text-[13px] font-semibold"><p class="flex-1">Status saat ini</p><p>{{ $pesanan->status }}</p></div>
                 <p class="text-[13px]">Pembayaran: {{ $pesanan->pembayaran?->status ?? 'Belum tercatat' }} ({{ $pesanan->metode_pembayaran }})</p>
 

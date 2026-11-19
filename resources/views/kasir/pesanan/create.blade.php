@@ -135,8 +135,8 @@
                         Jika stok kurang: pesanan ditolak dan bahan yang kurang ditampilkan.
                     </p>
 
-                    <x-ui.button id="tombol-simpan-pesanan" type="submit" disabled class="w-full">
-                        Simpan Pesanan
+                    <x-ui.button id="tombol-buat-pesanan" type="submit" disabled class="w-full">
+                        Buat Pesanan
                     </x-ui.button>
                 </form>
             </x-ui.card>

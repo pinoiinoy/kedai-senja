@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use App\Models\User;
 
 class PelangganSeeder extends Seeder
 {
@@ -43,7 +43,17 @@ class PelangganSeeder extends Seeder
             ],
         ];
 
-        // Masukkan data ke tabel users
-        DB::table('users')->insert($pelanggan);
+        foreach ($pelanggan as $data) {
+            User::firstOrCreate(
+                ['no_hp' => $data['no_hp']],
+                [
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'password' => $data['password'],
+                    'role' => $data['role'],
+                    'wajib_ganti_password' => $data['wajib_ganti_password'],
+                ]
+            );
+        }
     }
 }

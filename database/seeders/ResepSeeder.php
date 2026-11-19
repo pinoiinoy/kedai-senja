@@ -5,14 +5,18 @@ namespace Database\Seeders;
 use App\Models\BahanBaku;
 use App\Models\DetailResep;
 use App\Models\Menu;
+use App\Models\Resep;
 use Database\Seeders\Concerns\MembacaCsv;
+use Database\Seeders\Concerns\NormalisasiBahanCsv;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class ResepSeeder extends Seeder
 {
     use MembacaCsv;
+    use NormalisasiBahanCsv;
 
     public function run(): void
     {
@@ -23,18 +27,9 @@ class ResepSeeder extends Seeder
             'kode'
         );
 
-        // Menghubungkan nama bahan dengan satuannya
-        $satuanBahanCsv = array_column(
-            $this->bacaCsv('bahan.csv'),
-            'satuan',
-            'nama_bahan'
-        );
-
-        // Mengambil ID bahan dari database
-        $idBahan = BahanBaku::pluck(
-            'id_bahan',
-            'nama_bahan'
-        )->all();
+        $bahanTersimpan = BahanBaku::query()
+            ->orderBy('id_bahan')
+            ->get();
 
         // Mengelompokkan resep berdasarkan kode menu
         $resepPerMenu = [];
@@ -46,8 +41,7 @@ class ResepSeeder extends Seeder
         DB::transaction(function () use (
             $resepPerMenu,
             $namaMenuPerKode,
-            $satuanBahanCsv,
-            $idBahan
+            $bahanTersimpan
         ) {
 
             foreach ($resepPerMenu as $kodeMenu => $daftarBahan) {
@@ -65,59 +59,75 @@ class ResepSeeder extends Seeder
                 )->firstOrFail();
 
                 // Satu menu memiliki satu resep
-                $idResep = DB::table('resep')
-                    ->where('id_menu', $menu->id_menu)
-                    ->value('id_resep');
-
-                if (!$idResep) {
-                    $idResep = DB::table('resep')->insertGetId([
-                        'id_menu'    => $menu->id_menu,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-
-                // Menghapus detail lama agar tidak duplikat
-                DetailResep::where(
-                    'id_resep',
-                    $idResep
-                )->delete();
+                $resep = Resep::firstOrCreate([
+                    'id_menu' => $menu->id_menu,
+                ]);
+                $idResep = $resep->id_resep;
+                $detailResep = [];
 
                 foreach ($daftarBahan as $bahan) {
+                    $nama = trim($bahan['nama_bahan']);
+                    $bahanCocok = $this->cariBahanTerdekat($nama, $bahanTersimpan);
 
-                    $nama = $bahan['nama_bahan'];
-
-                    // Memastikan bahan tersedia
-                    if (!isset($idBahan[$nama])) {
-                        throw new RuntimeException(
-                            "Bahan {$nama} tidak ditemukan di database."
-                        );
+                    if ($bahanCocok === null) {
+                        Log::warning('Bahan resep tidak dikenal; baris CSV dilewati.', [
+                            'file' => 'resep.csv',
+                            'kode_menu' => $kodeMenu,
+                            'nama_bahan' => $nama,
+                        ]);
+                        continue;
                     }
 
-                    // Memastikan satuan sesuai
-                    if (
-                        ($satuanBahanCsv[$nama] ?? null)
-                        !== $bahan['satuan']
-                    ) {
-                        throw new RuntimeException(
-                            "Satuan {$bahan['satuan']} untuk {$nama} " .
-                            "tidak sesuai dengan data bahan baku."
-                        );
-                    }
-
-                    if (!is_numeric($bahan['takaran'])) {
+                    if (!is_numeric($bahan['takaran']) || (float) $bahan['takaran'] < 0) {
                         throw new RuntimeException(
                             "Takaran bahan {$nama} harus berupa angka."
                         );
                     }
 
-                    DetailResep::create([
-                        'id_resep'         => $idResep,
-                        'id_bahan'         => $idBahan[$nama],
-                        'jumlah_kebutuhan' => $bahan['takaran'],
-                        'satuan'           => $bahan['satuan'],
-                    ]);
+                    $konversiTakaran = $this->konversiSatuan($bahan['satuan']);
+                    $konversiBahan = $this->konversiSatuan($bahanCocok->satuan);
+
+                    if (
+                        $konversiTakaran === null ||
+                        $konversiBahan === null ||
+                        $konversiTakaran[0] !== $konversiBahan[0]
+                    ) {
+                        throw new RuntimeException(
+                            "Satuan {$bahan['satuan']} untuk {$nama} " .
+                            "tidak sesuai dengan satuan stok."
+                        );
+                    }
+
+                    $jumlahDasar = (float) $bahan['takaran'] * $konversiTakaran[1];
+                    $idBahan = $bahanCocok->id_bahan;
+
+                    if (isset($detailResep[$idBahan])) {
+                        $detailResep[$idBahan]['jumlah_kebutuhan'] += $jumlahDasar;
+                    } else {
+                        $detailResep[$idBahan] = [
+                            'jumlah_kebutuhan' => $jumlahDasar,
+                            'satuan' => $konversiBahan[0],
+                        ];
+                    }
                 }
+
+                foreach ($detailResep as $idBahan => $detail) {
+                    DetailResep::updateOrCreate(
+                        [
+                            'id_resep' => $idResep,
+                            'id_bahan' => $idBahan,
+                        ],
+                        $detail
+                    );
+                }
+
+                $queryDetailLama = DetailResep::where('id_resep', $idResep);
+
+                if ($detailResep !== []) {
+                    $queryDetailLama->whereNotIn('id_bahan', array_keys($detailResep));
+                }
+
+                $queryDetailLama->delete();
             }
         });
 

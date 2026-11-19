@@ -16,11 +16,11 @@ Sistem memiliki tiga jenis pengguna:
 
 - **Kasir:** mengelola pesanan, transaksi, pembayaran, dan perubahan status pesanan melalui website.
 - **Manajer:** mengelola menu, bahan baku, resep, stok masuk, serta melihat laporan melalui website.
-- **Pelanggan:** melihat menu, melakukan pemesanan, dan memantau status pesanan melalui aplikasi Android.
+- **Pelanggan:** melihat menu, melakukan pemesanan, dan memantau status pesanan melalui aplikasi Android. ( tetapi untuk pelanggan tidak saya buat aplikasi, dikarenakan keterbatasan waktu )
 
 Sistem menggunakan Laravel sebagai backend dan website, MySQL sebagai database, serta Ionic dengan Capacitor untuk membangun aplikasi Android pelanggan.
 
-> **Catatan status:** Proyek ini masih dalam tahap implementasi. Fitur yang belum selesai dibuat atau diuji tidak akan dinyatakan sebagai fitur yang sudah berhasil.
+> **Catatan status:** Proyek ini masih dalam tahap implementasi. Fitur yang belum selesai dibuat atau diuji tidak akan dinyatakan sebagai fitur yang sudah berhasil, karena 
 
 ## 2. Teknologi yang Digunakan
 
@@ -363,6 +363,7 @@ Keputusan implementasi berikut digunakan sebagai acuan teknis dan harus dicocokk
 
 - Format nomor HP dinormalisasi agar satu pelanggan tidak memiliki beberapa akun dengan nomor yang sama dalam format berbeda.
 - Bahan dengan satuan berbeda dikonversi ke satuan dasar sebelum perhitungan.
+- Nama bahan CSV dinormalisasi dengan huruf kecil dan spasi tunggal; pencocokan typo resep memakai kemiripan minimal 80%.
 - Bahan yang tidak dapat dikenali saat impor tidak dimasukkan.
 - Menu atau bahan yang sudah digunakan dalam transaksi tidak dihapus permanen; gunakan status nonaktif.
 - Detail keputusan teknis akan dicatat pada dokumentasi implementasi.

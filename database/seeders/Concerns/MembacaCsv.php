@@ -8,7 +8,7 @@ trait MembacaCsv
 {
     protected function bacaCsv(string $namaFile): array
     {
-        $path = database_path('seeders/data/' . $namaFile);
+        $path = $this->direktoriCsv() . DIRECTORY_SEPARATOR . $namaFile;
 
         if (!is_readable($path)) {
             throw new RuntimeException(
@@ -71,5 +71,10 @@ trait MembacaCsv
         } finally {
             fclose($handle);
         }
+    }
+
+    protected function direktoriCsv(): string
+    {
+        return database_path('seeders/data');
     }
 }

@@ -5,7 +5,7 @@
 
 @section('content')
     @php
-        $tabs = ['Baru', 'Diproses', 'Siap diambil', 'Selesai', 'Dibatalkan'];
+        $tabs = ['Baru', 'Diproses', 'Selesai', 'Dibatalkan'];
     @endphp
 
     <div class="flex flex-wrap gap-2">
