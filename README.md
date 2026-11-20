@@ -1,463 +1,267 @@
-# Sistem Pemesanan dan Manajemen Stok Kedai Kopi Senja
+# Sistem Kedai Kopi Senja
 
-**Proyek Uji Kompetensi Keahlian (UKK) RPL 2026/2027**  
-**Soal 3 — Varian C (Kafe)**  
-**SMK Negeri 1 Katapang × PT Niaga Expert Teknologi**
+UKK RPL 2026/2027 | Soal 3 Varian C (Kafe) | Kode KM 3063
+
+Repositori: https://github.com/pinoiinoy/kedai-senja
 
 ---
 
-## 1. Ringkasan Proyek
+## 1. Ringkasan
 
-**Nama Sistem:** Sistem Pemesanan dan Manajemen Stok Kedai Kopi Senja.
+Sistem Kedai Kopi Senja adalah aplikasi pemesanan dan pengelolaan stok untuk kafe milik Kak Rani. Penggunanya ada tiga: **Kasir** dan **Manajer** memakai web desktop, sedangkan **Pelanggan** direncanakan memakai APK Android.
 
-Sistem ini dirancang untuk membantu kegiatan operasional Kedai Kopi Senja, terutama dalam pengelolaan menu, bahan baku, resep, pemesanan, transaksi, dan pemantauan stok.
+> **Status:** web Kasir dan web Manajer **sudah dibuat**. Aplikasi Android Pelanggan dan REST API **tidak dikerjakan** karena keterbatasan waktu. Bila nanti dikerjakan, aplikasi akan dibuat dengan **Ionic** (dengan Capacitor untuk APK).
 
-Sistem memiliki tiga jenis pengguna:
+Masalah utama klien adalah pesanan yang masih ditulis di kertas (sering tertukar atau hilang) dan stok yang baru dihitung setelah kedai tutup, sehingga pesanan kadang sudah diterima padahal bahannya habis.
 
-- **Kasir:** mengelola pesanan, transaksi, pembayaran, dan perubahan status pesanan melalui website.
-- **Manajer:** mengelola menu, bahan baku, resep, stok masuk, serta melihat laporan melalui website.
-- **Pelanggan:** melihat menu, melakukan pemesanan, dan memantau status pesanan melalui aplikasi Android. ( tetapi untuk pelanggan tidak saya buat aplikasi, dikarenakan keterbatasan waktu )
+**Web Kasir** dipakai untuk membuat pesanan multi item, mencatat pembayaran Tunai atau QRIS, mencetak struk, menggeser status pesanan, membatalkan pesanan, melihat daftar menu, dan mereset password pelanggan. Saat pesanan disimpan, sistem menghitung kebutuhan bahan gabungan dari seluruh item, menolak pesanan bila stok kurang, lalu memotong stok sesuai resep dalam satu transaksi database.
 
-Sistem menggunakan Laravel sebagai backend dan website, MySQL sebagai database, serta Ionic dengan Capacitor untuk membangun aplikasi Android pelanggan.
+**Web Manajer** dipakai untuk mengelola menu, resep, bahan baku, dan stok masuk, memantau bahan menipis lewat dashboard, serta melihat laporan penjualan per menu, bahan menipis, serta HPP dan margin per menu. Harga bahan diperbarui lewat layanan Supplier eksternal memakai API dan API Key.
 
-> **Catatan status:** Proyek ini masih dalam tahap implementasi. Fitur yang belum selesai dibuat atau diuji tidak akan dinyatakan sebagai fitur yang sudah berhasil, karena 
+> **Peran eksternal:** Supplier merupakan pihak pemasok bahan baku, sedangkan Layanan Supplier (API) merupakan layanan eksternal untuk memperoleh data harga bahan. Keduanya bukan pengguna internal yang login ke aplikasi.
+
+## 2. Teknologi
+
+| Bagian | Teknologi | Alasan singkat |
+| :-- | :-- | :-- |
+| Server | Laravel 12, PHP 8.2+ | Routing, validasi, transaksi database, dan autentikasi sesi sudah tersedia |
+| Tampilan web (Kasir & Manajer) | Laravel Blade + Tailwind CSS 4 | Halaman dirender di server; styling cepat dengan utility class |
+| Build frontend | Vite 7 + `laravel-vite-plugin` + `@tailwindcss/vite` | Mengompilasi CSS dan JS |
+| JavaScript | JS biasa + Axios | Keranjang pesanan (halaman Buat Pesanan) dan form resep |
+| Database | MySQL (relasional) | Data saling berelasi: menu, resep, bahan, pesanan, stok |
+| Integrasi Supplier | Laravel HTTP Client | Memanggil layanan harga bahan dengan header API Key dan batas waktu 5 detik |
+| Pengujian | PHPUnit 11 (SQLite in-memory) | Feature test di `tests/Feature` |
+| REST API | Tidak ada | Tidak dibuat karena APK tidak dikerjakan (Laravel Sanctum sudah terpasang tetapi belum dipakai) |
+| APK Pelanggan | Tidak dibuat. Rencana: Ionic + Capacitor | Satu basis kode web yang dibungkus menjadi APK Android |
+
+## 3. Aset dan Letak File CSS (Tailwind)
+
+### Aset yang dipakai
+
+| Aset | Sumber | Letak |
+| :-- | :-- | :-- |
+| Font Inter (400 dan 600) | Google Fonts lewat CDN | `resources/views/layouts/partials/head.blade.php` |
+| Data awal CSV | Berkas dari soal | `database/seeders/data/` |
+| Ikon / gambar | Tidak ada pustaka ikon atau gambar; hanya emoji 🔄 pada tombol sinkronisasi, dan `public/favicon.ico` masih kosong | `resources/views/manajer/bahan-baku/index.blade.php` |
+
+Palet warna (ditulis langsung sebagai nilai Tailwind): latar `#f8f5f1`, cokelat utama `#6f4424`, krem `#f0e4d8`, garis tepi `#e0dad4`, teks `#261e1a`, teks redup `#7d736c`, sukses `#2e7d32`, bahaya `#c0392b`.
 
-## 2. Teknologi yang Digunakan
+### Letak file CSS
 
-| Komponen | Teknologi | Fungsi |
-|---|---|---|
-| Backend | Laravel 12.72.0 | Mengelola proses bisnis dan REST API |
-| Bahasa backend | PHP 8.2.12 | Menjalankan Laravel |
-| Website | Laravel Blade | Antarmuka Kasir dan Manajer |
-| Database | MySQL | Menyimpan data aplikasi |
-| Mobile | Ionic | Membuat aplikasi pelanggan |
-| Bahasa mobile | TypeScript | Logika aplikasi Ionic |
-| Android | Capacitor | Mengubah aplikasi Ionic menjadi APK |
-| Package manager backend | Composer | Mengelola dependensi PHP |
-| Package manager mobile | npm | Mengelola dependensi Ionic |
-| Version control | Git dan GitHub | Mengelola versi source code |
+Tailwind CSS 4 dipakai **tanpa `tailwind.config.js`**; konfigurasi ada di dalam CSS.
 
-## 3. Cara Menjalankan Server
+| Berkas | Peran |
+| :-- | :-- |
+| `resources/css/app.css` | Berkas CSS utama: `@import 'tailwindcss'`, daftar `@source`, dan `@theme` |
+| `vite.config.js` | Mendaftarkan plugin Tailwind dan Laravel Vite |
+| `resources/js/app.js` | Entry JavaScript |
+| `resources/views/layouts/partials/head.blade.php` | Memuat CSS lewat `@vite` dan tautan font |
+| `public/build/assets/app-*.css` | Hasil build (`npm run build`); tidak ikut di Git |
 
-### 3.1 Persyaratan
+Class Tailwind ditulis langsung di berkas Blade pada folder berikut:
 
-Pastikan perangkat sudah memiliki:
+| Letak | Isi |
+| :-- | :-- |
+| `resources/views/layouts/` | `kasir`, `manajer`, `staf-auth`, `partials/sidebar` |
+| `resources/views/components/ui/` | `button`, `card`, `field` |
+| `resources/views/auth/` | `login` |
+| `resources/views/kasir/` | `dashboard`, `menu`, `password`, `reset-password`, `pesanan/*` |
+| `resources/views/manajer/` | `dashboard`, `laporan`, `stok-masuk`, `password`, `menu/*`, `bahan-baku/*` |
 
-- Windows 10/11 atau sistem operasi yang kompatibel.
-- PHP 8.2.12 atau versi yang sesuai dengan dependensi proyek.
-- Composer.
-- MySQL atau MariaDB.
-- Node.js dan npm.
-- Git.
-- Visual Studio Code.
+Catatan: `app.css` mengatur font tema Instrument Sans, tetapi layout Kasir dan Manajer menimpanya dengan Inter. `welcome.blade.php` adalah halaman bawaan Laravel yang belum diganti.
 
-### 3.2 Clone repository
+## 4. Alur Kasir dan Alur Manajer
 
-```bash
-git clone <URL_REPOSITORY>
-cd kedai-senja
-```
+### Alur Kasir
 
-Ganti `<URL_REPOSITORY>` dengan alamat repository GitHub proyek.
+1. Login di `/login`, lalu diarahkan ke dashboard Kasir yang menampilkan daftar pesanan per status.
+2. Buka **Buat Pesanan**, pilih menu dan jumlah, pilih nomor meja (1-10) dan metode pembayaran (Tunai atau QRIS).
+3. Sistem memeriksa resep dan stok gabungan. Bila bahan kurang, pesanan ditolak beserta pesan bahan yang kurang. Bila cukup, pesanan berstatus **Baru** tersimpan dan stok terpotong sesuai resep.
+4. Di halaman detail, Kasir menggeser status satu tahap: Baru → Diproses → Siap diambil → Selesai.
+5. Kasir mencatat pembayaran (Tunai: uang diterima dan kembalian; QRIS: dikonfirmasi manual), lalu mencetak struk.
+6. Pesanan hanya bisa **dibatalkan** saat berstatus Baru dan belum lunas; stok dikembalikan.
+7. Bila pelanggan lupa password, Kasir membuka **Reset Password Pelanggan**, memasukkan nomor HP, dan menyampaikan password sementara yang tampil satu kali.
 
-### 3.3 Instal dependensi Laravel
+### Alur Manajer
 
-```bash
-composer install
-```
+1. Login di `/login`, lalu diarahkan ke dashboard Manajer (ringkasan dan daftar bahan menipis).
+2. Untuk bahan menipis, Manajer dapat menulis **catatan restok**.
+3. Di **Kelola Bahan Baku**, Manajer menambah atau mengubah bahan dan mengatur batas minimum, serta menekan **Sinkronisasi Harga Supplier**.
+4. Di **Kelola Menu**, Manajer menambah, mengubah, atau menonaktifkan menu, lalu mengatur **resep** (banyak bahan dengan takaran).
+5. Saat barang datang, Manajer mencatatnya di **Catat Stok Masuk**.
+6. Di **Laporan**, Manajer membuka tab Penjualan per Menu (dengan filter tanggal), Bahan Menipis, atau Margin per Menu.
 
-### 3.4 Konfigurasi environment
-
-Salin file `.env.example` menjadi `.env`.
-
-Pada Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Buat application key:
-
-```bash
-php artisan key:generate
-```
-
-### 3.5 Membuat database
-
-Buat database MySQL dengan nama:
-
-```sql
-CREATE DATABASE kedai_senja
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-```
-
-Kemudian sesuaikan konfigurasi database pada file `.env`:
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=kedai_senja
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-Sesuaikan username, password, dan port dengan konfigurasi MySQL pada perangkat masing-masing.
-
-### 3.6 Konfigurasi Supplier API
-
-Jika kredensial layanan Supplier sudah diberikan, simpan konfigurasi pada `.env`:
-
-```env
-SUPPLIER_BASE_URL=
-SUPPLIER_API_KEY=
-```
-
-Jangan mengunggah API key atau kredensial rahasia ke repository.
-
-### 3.7 Menjalankan migration
-
-```bash
-php artisan config:clear
-php artisan migrate
-```
-
-### 3.8 Mengimpor data awal
-
-Setelah fitur impor selesai dibuat dan file CSV tersedia, jalankan:
-
-```bash
-php artisan impor:data-awal
-```
-
-Data awal yang diimpor meliputi:
-
-- Data bahan baku.
-- Data menu.
-- Data resep.
-
-### 3.9 Menyiapkan akun dan data demo
-
-Setelah seeder selesai dibuat:
-
-```bash
-php artisan db:seed --class=AkunStafSeeder
-```
-
-Untuk menyiapkan kondisi demo:
-
-```bash
-php artisan db:seed --class=DemoSeeder
-```
-
-Seeder demo harus bersifat idempotent dan menyiapkan stok Susu UHT sebesar 0,3 liter atau 300 ml.
-
-### 3.10 Menjalankan server Laravel
-
-```bash
-php artisan serve --host=0.0.0.0 --port=8000
-```
-
-Buka website melalui:
-
-```text
-http://localhost:8000
-```
-
-Untuk pengujian dari HP, gunakan alamat IP lokal laptop dan pastikan laptop serta HP berada pada jaringan yang sama.
-
-**Catatan:** Perintah impor dan seeder di atas baru dapat digunakan setelah implementasinya tersedia.
-
-## 4. Cara Menjalankan Aplikasi Android (APK)
-
-Aplikasi pelanggan direncanakan menggunakan Ionic dan Capacitor.
-
-### 4.1 Instal dependensi
-
-Masuk ke folder aplikasi mobile:
-
-```bash
-cd mobile-pelanggan
-npm install
-```
-
-### 4.2 Menjalankan aplikasi untuk pengembangan
-
-```bash
-ionic serve
-```
-
-### 4.3 Build aplikasi
-
-```bash
-ionic build
-```
-
-### 4.4 Sinkronisasi Capacitor Android
-
-Jika platform Android belum pernah ditambahkan:
-
-```bash
-npx cap add android
-```
-
-Untuk sinkronisasi perubahan berikutnya:
-
-```bash
-npx cap sync android
-```
-
-### 4.5 Membuka Android Studio
-
-```bash
-npx cap open android
-```
-
-Setelah Android Studio terbuka:
-
-1. Tunggu proses Gradle selesai.
-2. Periksa konfigurasi Android.
-3. Jalankan aplikasi pada emulator atau perangkat Android.
-4. Lakukan pengujian koneksi ke REST API.
-5. Build APK setelah aplikasi siap.
-
-### 4.6 Koneksi aplikasi ke server
-
-Ketika APK diuji menggunakan HP fisik, jangan menggunakan `localhost` sebagai alamat server laptop.
-
-Gunakan IP lokal laptop, misalnya:
-
-```text
-http://192.168.1.10:8000
-```
-
-Alamat tersebut hanya contoh. Gunakan IP laptop yang sebenarnya.
-
-Lokasi APK hasil build akan dicatat pada bagian `/apk` setelah proses build selesai dan file APK disiapkan.
-
-## 5. Akun Pengujian
-
-Akun pengujian akan dibuat setelah fitur autentikasi dan seeder akun selesai diimplementasikan.
-
-| Peran | Platform | Username / Login | Password |
-|---|---|---|---|
-| Kasir | Website | [Isi username] | [Isi password demo] |
-| Manajer | Website | [Isi username] | [Isi password demo] |
-| Pelanggan | APK | [Isi nomor HP demo] | [Isi password demo] |
-
-**Catatan keamanan:**
-- Gunakan akun khusus pengujian.
-- Jangan menggunakan password pribadi.
-- Jangan mengunggah kredensial produksi ke GitHub.
-- Ganti password sementara setelah login jika sistem mewajibkannya.
-
-## 6. Lokasi File Penting
-
-Struktur repository yang direncanakan:
-
-```text
-kedai-senja/
-│
-├── app/
-│   ├── Console/
-│   │   └── Commands/
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   └── Middleware/
-│   └── Models/
-│
-├── bootstrap/
-├── config/
-│
-├── database/
-│   ├── factories/
-│   ├── migrations/
-│   └── seeders/
-│
-├── public/
-├── resources/
-│   └── views/
-│
-├── routes/
-│   ├── web.php
-│   └── api.php
-│
-├── storage/
-│   └── app/
-│       └── data-awal/
-│
-├── tests/
-│
-├── mobile-pelanggan/
-│   ├── src/
-│   ├── assets/
-│   └── android/
-│
-├── docs/
-│   ├── erd/
-│   └── uml/
-│
-├── apk/
-│
-├── .env.example
-├── artisan
-├── composer.json
-└── README.md
-```
-
-| Bagian | Lokasi | Fungsi |
-|---|---|---|
-| Model | `app/Models/` | Representasi tabel database |
-| Controller | `app/Http/Controllers/` | Mengelola request aplikasi |
-| Middleware | `app/Http/Middleware/` | Membatasi akses pengguna |
-| Migration | `database/migrations/` | Membuat struktur tabel |
-| Seeder | `database/seeders/` | Mengisi data awal dan demo |
-| Routes web | `routes/web.php` | Rute website |
-| Routes API | `routes/api.php` | Rute REST API |
-| Blade | `resources/views/` | Tampilan website |
-| CSV | `storage/app/data-awal/` | File impor data awal |
-| Ionic | `mobile-pelanggan/` | Source code aplikasi pelanggan |
-| ERD | `docs/erd/` | Dokumentasi struktur database |
-| UML | `docs/uml/` | Dokumentasi diagram UML |
-| APK | `apk/` | File aplikasi Android hasil build |
-
-Lokasi dan nama folder dapat disesuaikan dengan struktur akhir repository.
-
-## 7. Keputusan Implementasi
-
-Keputusan implementasi berikut digunakan sebagai acuan teknis dan harus dicocokkan dengan hasil coding sebenarnya.
-
-| Bagian | Keputusan |
-|---|---|
-| Backend | Laravel 12 |
-| Database | MySQL |
-| Website | Laravel Blade |
-| Aplikasi pelanggan | Ionic + Capacitor |
-| Komunikasi mobile | REST API dengan format JSON |
-| Autentikasi API | Token, misalnya Laravel Sanctum |
-| Role pengguna | Kasir, Manajer, dan Pelanggan |
-| Satuan dasar bahan | Gram (g), mililiter (ml), dan pcs |
-| Mata uang | Rupiah (Rp) |
-| Biaya layanan | 5% |
-| Pajak | 10% setelah biaya layanan ditambahkan |
-| Status pesanan | Baru → Diproses → Siap diambil → Selesai |
-| Stok | Berkurang berdasarkan resep dan jumlah pesanan |
-| Harga historis | Disimpan pada detail transaksi saat pesanan dibuat |
-| Supplier API | Belum terhubung; PO disimpan secara lokal |
-
-### Aturan implementasi penting
-
-1. Perhitungan kebutuhan bahan harus menggabungkan kebutuhan semua item dalam satu pesanan.
-2. Pesanan ditolak jika stok bahan tidak mencukupi.
-3. Proses penyimpanan pesanan dan pengurangan stok harus atomik menggunakan database transaction.
-4. Menu tanpa resep atau menu nonaktif tidak dapat dipesan.
-5. Menu dapat berstatus Habis jika bahan tidak cukup untuk satu porsi.
-6. Pembatalan hanya diperbolehkan sesuai aturan status dan hak akses.
-7. Harga historis pada struk tidak boleh berubah ketika harga jual menu diperbarui.
-8. Manajer memiliki hak pengelolaan data dan laporan sesuai ketentuan.
-9. Pelanggan hanya dapat melihat pesanan miliknya.
-10. Jika Supplier API diintegrasikan nanti, kegagalannya tidak boleh membuat aplikasi utama berhenti digunakan.
-
-### Keputusan tambahan
-
-- Format nomor HP dinormalisasi agar satu pelanggan tidak memiliki beberapa akun dengan nomor yang sama dalam format berbeda.
-- Bahan dengan satuan berbeda dikonversi ke satuan dasar sebelum perhitungan.
-- Nama bahan CSV dinormalisasi dengan huruf kecil dan spasi tunggal; pencocokan typo resep memakai kemiripan minimal 80%.
-- Bahan yang tidak dapat dikenali saat impor tidak dimasukkan.
-- Menu atau bahan yang sudah digunakan dalam transaksi tidak dihapus permanen; gunakan status nonaktif.
-- Detail keputusan teknis akan dicatat pada dokumentasi implementasi.
-
-## 8. Self-Check 14 Kriteria Penerimaan
-
-**Isi kolom klaim hanya setelah fitur benar-benar diuji.**
-
-| No. | Kriteria penerimaan | Klaim | Status pengujian |
-|---:|---|---|---|
-| 1 | Pengelolaan bahan, menu, dan resep multi-bahan | [Ya/Tidak] | Belum diuji |
-| 2 | Pencatatan stok masuk dan batas minimum bahan | [Ya/Tidak] | Belum diuji |
-| 3 | Pesanan multi-item dan pengurangan stok sesuai resep | [Ya/Tidak] | Belum diuji |
-| 4 | Penolakan stok tidak cukup dan perhitungan kebutuhan gabungan (inti) | [Ya/Tidak] | Belum diuji |
-| 5 | Status Habis otomatis berdasarkan ketersediaan bahan | [Ya/Tidak] | Belum diuji |
-| 6 | Status pesanan berjenjang dan pembatalan sesuai aturan | [Ya/Tidak] | Belum diuji |
-| 7 | Struk, biaya layanan 5%, pajak 10%, dan harga historis (inti) | [Ya/Tidak] | Belum diuji |
-| 8 | Perhitungan HPP dan margin berdasarkan resep | [Ya/Tidak] | Belum diuji |
-| 9 | Laporan dan pembatasan hak akses berdasarkan role | [Ya/Tidak] | Belum diuji |
-| 10 | Impor CSV, normalisasi satuan, dan pencocokan nama bahan | [Ya/Tidak] | Belum diuji |
-| 11 | Integrasi Supplier API dan fallback harga terakhir | [Ya/Tidak] | Belum diuji |
-| 12 | Akun pelanggan pada APK, autentikasi, dan penggantian password | [Ya/Tidak] | Belum diuji |
-| 13 | Pemesanan pelanggan melalui APK dengan aturan stok yang sama | [Ya/Tidak] | Belum diuji |
-| 14 | Pemantauan status dan struk pesanan milik pelanggan | [Ya/Tidak] | Belum diuji |
-
-Butir 4 dan 7 merupakan kriteria inti yang harus diperhatikan secara khusus.
-
-## Status Implementasi Web Kasir dan Manajer
-
-Alur web berikut sudah memiliki route, penyimpanan database, dan pengujian fitur:
-
-- Kasir membuat pesanan multi-menu; sistem memvalidasi resep dan stok, menghitung biaya layanan 5% serta pajak 10%, mencatat penggunaan bahan, dan mengurangi stok dalam satu transaksi.
-- Kasir mengubah status secara berurutan: Baru → Diproses → Siap diambil → Selesai. Pembatalan hanya untuk pesanan Baru yang belum lunas dan mengembalikan jumlah bahan yang disimpan saat pesanan dibuat.
-- Kasir mencatat pembayaran tunai (termasuk uang diterima dan kembalian), melihat detail historis, dan mencetak struk.
-- Manajer mengelola menu, resep, bahan baku, harga satuan bahan, supplier, catatan restok, stok masuk, PO, penerimaan/retur, dan laporan.
-
-Jalankan migration setelah menarik perubahan:
-
-```bash
-php artisan migrate
-```
-
-Jalankan pengujian:
-
-```bash
-php artisan test
-```
-
-### Integrasi yang masih memerlukan pihak eksternal
-
-- Konfirmasi QRIS pada versi web saat ini dicatat manual oleh Kasir. Payment gateway belum dihubungkan; diperlukan provider, kontrak API/webhook, dan kredensial.
-- PO dicatat secara lokal. Pengiriman PO dan pembaruan harga lewat Supplier API belum dihubungkan; diperlukan dokumentasi API dan kredensial Supplier.
-- Harga bahan yang dipakai untuk HPP berasal dari nilai tersimpan pada bahan baku atau harga saat penerimaan PO.
-- Fitur reset password Kasir menyiapkan password sementara dan menandai pelanggan wajib menggantinya. Aplikasi/login pelanggan belum tersedia di repository ini untuk menegakkan perubahan tersebut pada login berikutnya.
-- Penerimaan PO web memproses seluruh item PO sekaligus, sesuai alur skenario saat ini; penerimaan parsial belum tersedia.
+## 5. Fitur Kasir dan Fitur Manajer
+
+### Fitur Kasir
+
+| Fitur | Penjelasan |
+| :-- | :-- |
+| Daftar pesanan | Tab Baru, Diproses, Selesai, Dibatalkan |
+| Buat pesanan | Keranjang multi menu, nomor meja 1-10, metode Tunai atau QRIS |
+| Validasi stok | Kebutuhan bahan dijumlahkan antar item; ditolak bila kurang; menu tanpa resep atau nonaktif tidak bisa dipesan |
+| Struk | Subtotal, service 5%, pajak 10% dihitung setelah service, total; harga satuan disalin ke detail pesanan sehingga struk lama tidak berubah |
+| Status berjenjang | Hanya maju satu tahap; setiap perubahan tercatat di log |
+| Pembatalan | Hanya saat Baru dan belum lunas; stok kembali |
+| Pembayaran | Tunai dengan kembalian; QRIS dikonfirmasi manual |
+| Daftar menu | Status Aktif, Habis, Tidak Aktif; tanpa resep, HPP, margin |
+| Reset password pelanggan | Password sementara acak, wajib diganti pelanggan saat login berikutnya |
+| Ganti password | Minimal 8 karakter |
+
+### Fitur Manajer
+
+| Fitur | Penjelasan |
+| :-- | :-- |
+| Dashboard | Total menu, bahan, bahan menipis, total pesanan, tabel bahan menipis, catatan restok |
+| Kelola bahan baku | Nama tidak boleh ganda, batas minimum per bahan, satuan terkunci selama dipakai resep |
+| Sinkronisasi harga Supplier | Harga dari layanan eksternal memakai API Key |
+| Kelola menu | Tambah, ubah, nonaktifkan; menu berresep atau berriwayat pesanan tidak bisa dihapus |
+| Kelola resep | Satu menu satu resep, multi bahan |
+| Catat stok masuk | Menambah stok dan menyimpan riwayat |
+| Laporan | Penjualan per menu, bahan menipis, HPP dan margin per menu |
+| Hak akses | Halaman Manajer ditolak (403) untuk peran lain, termasuk lewat alamat langsung; Manajer tidak membuat pesanan |
+| Ganti password | Minimal 8 karakter |
+
+## 6. Cara Menjalankan Server
+
+Langkah ini dibuat untuk perangkat: **Windows** (PHP 8.2+, Composer, MySQL/MariaDB, Node.js, npm).
+
+1. Clone repositori dan masuk ke foldernya: `git clone https://github.com/pinoiinoy/kedai-senja.git` lalu `cd kedai-senja`.
+2. Instal dependensi: `composer install` lalu `npm install`.
+3. Salin berkas konfigurasi: `Copy-Item .env.example .env` (PowerShell) atau `cp .env.example .env`, lalu `php artisan key:generate`.
+4. Isi konfigurasi di `.env`:
+   - koneksi database: `DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=kedaisenja`, `DB_USERNAME=root`, `DB_PASSWORD=`
+   - alamat layanan Supplier: `LAYANAN_URL=` (isi alamat dasar layanan)
+   - API Key Supplier: `LAYANAN_API_KEY=` (isi kunci milikmu)
+
+   **Keamanan:** isi dengan konfigurasi lokal milikmu. Jangan menaruh API Key asli di README publik atau mengunggahnya ke Git. `.env` sudah masuk `.gitignore`. Catatan: `.env.example` belum memuat dua baris `LAYANAN_*`; tambahkan sendiri.
+5. Siapkan database: `CREATE DATABASE kedaisenja CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
+6. Jalankan migrasi: `php artisan migrate`
+7. Impor data awal CSV (bahan, menu, resep): dilakukan oleh seeder lewat `php artisan db:seed` (membaca `database/seeders/data/`).
+8. Jalankan seeder akun dan data demo: `php artisan db:seed --class=KasirSeeder` lalu `php artisan db:seed --class=DemoStokSeeder`
+9. Bangun aset dan jalankan server: `npm run build`, lalu `php artisan serve`
+
+Alamat server setelah berjalan: `http://127.0.0.1:8000` (halaman login: `/login`).
+
+Pengujian otomatis: `php artisan test`.
+
+## 7. Cara Memasang APK
+
+**Tidak tersedia.** Aplikasi Android Pelanggan tidak dibuat karena keterbatasan waktu, sehingga folder `/apk` tidak ada.
+
+Rencana bila dikerjakan: aplikasi dibuat dengan **Ionic + Capacitor** (`npx cap add android`, `npx cap sync android`, lalu build APK lewat Android Studio), memanggil REST API Laravel yang diamankan dengan token Sanctum. Pada HP fisik, alamat server memakai IP komputer (misalnya `http://192.168.x.x:8000`), bukan `localhost`.
+
+## 8. Akun Uji
+
+| Peran | Platform | Username / No. HP | Password |
+| :-- | :-- | :-- | :-- |
+| Kasir | Web | `kasir` | `Senja123!` |
+| Manajer | Web | `manajer` | `Senja123!` |
+| Pelanggan | APK | Tidak tersedia (APK tidak dibuat) | - |
+
+Password di atas hanya untuk keperluan uji. Data pelanggan contoh (mis. `081234567890`, password `password123`) ikut tersimpan oleh seeder, tetapi belum ada aplikasi untuk login.
+
+## 9. Letak Berkas
+
+| Berkas | Letak |
+| :-- | :-- |
+| Migrasi | `database/migrations/` |
+| Impor data awal CSV | `database/seeders/data/` (dibaca oleh `BahanBakuSeeder`, `MenuSeeder`, `ResepSeeder`; bantu: `database/seeders/Concerns/`) |
+| Seeder (akun staf & data demo) | `database/seeders/` (`ManagerSeeder`, `KasirSeeder`, `PelangganSeeder`, `DemoStokSeeder`) |
+| Rute web | `routes/web.php` |
+| Controller Kasir / Manajer | `app/Http/Controllers/Kasir/`, `app/Http/Controllers/Manajer/` |
+| Middleware hak akses | `app/Http/Middleware/` |
+| Tampilan (Blade) | `resources/views/` |
+| CSS Tailwind | `resources/css/app.css` |
+| Pengujian | `tests/Feature/` |
+| ERD | `/docs/erd` (belum ditambahkan) |
+| Diagram UML | `/docs/uml` (belum ditambahkan) |
+| File APK | `/apk` (tidak ada) |
+
+Perintah menjalankan seeder data demo: `php artisan db:seed --class=DemoStokSeeder`
+
+Seeder data demo hanya mengatur **stok Susu UHT menjadi 300 ml (0,3 liter)**. Seeder ini tidak membuat pesanan dan aman dijalankan ulang.
+
+## 10. Keputusan Implementasi
+
+| Hal | Keputusan |
+| :-- | :-- |
+| Aturan format nomor HP | Hanya angka, boleh diawali `+`, 10 sampai 15 digit; awalan `62` diubah menjadi `0` saat reset password agar satu nomor tidak punya beberapa format |
+| Cara menyimpan harga agar struk lama tidak berubah | Harga jual disalin ke kolom `harga_satuan` pada `detail_pesanan` saat pesanan dibuat |
+| Cara mencocokkan nama bahan salah ketik di resep.csv | Normalisasi huruf kecil dan spasi tunggal, lalu kecocokan terdekat dengan `similar_text` berambang 80% |
+| Penanganan bahan di resep.csv yang tidak terdaftar di bahan.csv | Tidak diimpor (sesuai soal) dan dicatat sebagai peringatan di log aplikasi (`storage/logs/laravel.log`) |
+| Normalisasi satuan di bahan.csv | kg → g (×1000), liter → ml (×1000), g, ml, pcs tetap; harga per satuan dibagi faktor yang sama. Satuan tidak dikenal dilewati dan dicatat di log |
+| Batas minimum awal bahan setelah impor | **Menyimpang dari soal:** diambil dari kolom `batas_minimum` di `bahan.csv` (kosong dianggap 0), bukan selalu 0 |
+| Password sementara saat reset oleh Kasir | Dibuat acak 12 karakter tanpa simbol dan ditampilkan satu kali kepada Kasir |
+| Biaya | Service 5% dari subtotal; pajak 10% dari (subtotal + service); keduanya dibulatkan ke rupiah |
+| Perhitungan stok | Dihitung dalam bilangan bulat (per seperseratus) agar tidak terjadi galat pecahan; pesanan disimpan dalam transaksi dengan penguncian baris |
+| Bahan menipis | Stok ≤ batas minimum, atau stok kurang dari takaran satu porsi pada resep |
+| Status pesanan | Baru → Diproses → Siap diambil → Selesai; batal hanya dari Baru dan belum lunas |
+| Pembayaran | Hanya dicatat; penerimaan uang terjadi di luar sistem; QRIS dikonfirmasi manual tanpa Payment Gateway |
+| Penghapusan data | Menu berresep atau berriwayat pesanan tidak dihapus; gunakan status Tidak Tersedia |
+| Tabel Supplier / pengadaan | Fitur pengadaan dan tabel supplier lokal dihapus (migrasi `drop_pengadaan_and_supplier_tables`); Supplier hanya diakses sebagai layanan harga |
+
+## 11. Lembar Self-Check
+
+Klaim di bawah mencerminkan kondisi proyek per 20 November 2026.
+
+| No | Butir penerimaan | Klaim (Ya/Tidak) | Langkah uji singkat |
+| :-: | :-- | :-: | :-- |
+| 1 | Kelola bahan (satuan dasar, nama tidak ganda), menu (bisa dinonaktifkan), dan resep (multi bahan, takaran) | Ya | Manajer: tambah bahan dengan nama yang sudah ada (ditolak); nonaktifkan menu; atur resep dengan 2 bahan atau lebih |
+| 2 | Pencatatan stok masuk; batas minimum per bahan diatur Manajer dan daftar bahan menipis langsung mengikutinya | Ya | Catat stok masuk; ubah batas minimum bahan; cek dashboard Manajer |
+| 3 | Pesanan dengan beberapa item; stok berkurang sesuai resep × jumlah porsi; menu tanpa resep atau nonaktif tidak dapat dipesan | Ya | Kasir buat pesanan 2 menu, bandingkan stok sebelum dan sesudah; menu tanpa resep atau nonaktif tampil tidak tersedia |
+| 4 | Pesanan ditolak bila bahan tidak cukup, kebutuhan gabungan antar item dihitung benar **(butir inti)** | Ya | Setelah DemoStokSeeder (Susu UHT 300 ml), pesan beberapa menu berbahan susu hingga total kebutuhan melebihi 300 ml; pesanan ditolak dan stok tidak berubah |
+| 5 | Menu otomatis berstatus Habis bila bahan tidak cukup untuk 1 porsi | Ya | Kurangi stok satu bahan di bawah takaran satu porsi; menu tampil Habis di Daftar Menu Kasir |
+| 6 | Status pesanan berjenjang, loncat ditolak; batal hanya saat Baru, hanya oleh Kasir, dan stok kembali | Ya | Coba loncat status (ditolak); batalkan pesanan Baru dan cek stok kembali; pesanan Diproses tidak bisa dibatalkan. Catatan: ada tahap tambahan "Siap diambil" |
+| 7 | Struk: subtotal, service 5%, pajak 10% (urutan benar), total; struk lama tidak berubah bila harga jual menu diubah **(butir inti)** | Ya | Buat pesanan, cek struk; ubah harga menu di Manajer; struk lama tetap |
+| 8 | HPP dan margin per menu dari resep | Ya | Manajer: Laporan, tab Margin per Menu |
+| 9 | Laporan penjualan per menu, bahan menipis, margin per menu; hak akses sesuai peran | Ya | Buka tiga tab laporan; login Kasir lalu akses `/manajer/laporan` (403); Kasir tidak melihat resep, HPP, margin; Manajer tidak punya halaman buat pesanan |
+| 10 | Data awal CSV: satuan dinormalkan, nama bahan salah ketik di resep dicocokkan, bahan tidak dikenal tidak diimpor, batas minimum awal 0 | Tidak | Tiga dari empat bagian berjalan, tetapi batas minimum awal diisi dari kolom CSV, bukan 0 (lihat bagian 10) |
+| 11 | Integrasi Supplier (dengan API key), fallback harga terakhir + tanggal | Tidak | Sinkronisasi dengan API Key dan fallback ke harga tersimpan sudah dibuat, tetapi pesan peringatan dan tanggal pembaruan harga belum tampil di halaman |
+| 12 | Akun pelanggan lengkap (APK) | Tidak | APK tidak dibuat |
+| 13 | Pelanggan (APK) memesan dengan memilih nomor meja; satu pesanan Baru pada satu waktu | Tidak | APK tidak dibuat |
+| 14 | Pelanggan (APK) memantau status dan struk pesanannya sendiri | Tidak | APK tidak dibuat |
 
 ### Fitur opsional
 
-Fitur berikut dikerjakan setelah seluruh fitur wajib stabil:
+| No | Fitur opsional | Dikerjakan (Ya/Tidak) |
+| :-: | :-- | :-: |
+| O1 | Ukuran Reguler dan Large untuk kategori Minuman | Tidak |
+| O2 | Promo happy hour | Tidak |
+| O3 | Penyesuaian stok karena bahan rusak atau opname, dengan alasan wajib | Tidak |
+| O4 | Laporan jam ramai | Tidak |
+| O5 | Reset password lewat email dengan server email tiruan lokal | Tidak |
 
-- O1: Ukuran Reguler dan Large.
-- O2: Promo happy hour.
-- O3: Penyesuaian stok dengan alasan.
-- O4: Laporan jam ramai.
-- O5: Reset password melalui email lokal.
+## 12. Belum Selesai / Keterbatasan
 
-## 9. Belum Selesai / Keterbatasan
+- Aplikasi Android Pelanggan dan REST API tidak dibuat (keterbatasan waktu), sehingga butir 12 sampai 14 tidak terpenuhi.
+- Integrasi Supplier: pesan peringatan saat layanan gagal dan tanggal pembaruan harga belum ditampilkan di halaman, dan belum diuji terhadap layanan asli.
+- Batas minimum awal hasil impor tidak selalu 0 karena membaca kolom `batas_minimum` di `bahan.csv`.
+- Pesanan berstatus "Siap diambil" tidak muncul di tab dashboard Kasir (tab hanya Baru, Diproses, Selesai, Dibatalkan).
+- `.env.example` belum memuat `LAYANAN_URL` dan `LAYANAN_API_KEY`; `DatabaseSeeder` belum memanggil `KasirSeeder` dan `DemoStokSeeder` (dijalankan terpisah).
+- ERD dan diagram UML belum ada di folder `docs/`.
+- Struk hanya lewat cetak browser; QRIS hanya dicatat manual.
+- Seluruh fitur opsional belum dikerjakan.
 
-| Bagian | Kondisi saat ini | Langkah berikutnya |
-|---|---|---|
-| Web Kasir dan Manajer | Alur operasional inti sudah tersambung dan memiliki tes fitur | Uji manual dengan akun serta data demo setelah migration diterapkan |
-| QRIS | Pencatatan konfirmasi manual; belum terhubung ke payment gateway | Tentukan provider, API, dan webhook pembayaran |
-| Supplier API | PO tersimpan secara lokal; tidak dikirim otomatis | Dapatkan kontrak API dan kredensial Supplier |
-| Login/reset pelanggan | Reset membuat password sementara dan menandai wajib ganti | Implementasikan registrasi, login, dan validasi flag pada aplikasi/API pelanggan |
-| Aplikasi pelanggan / APK | Belum tersedia pada repository ini | Implementasikan alur pelanggan dan sinkronkan status/struk dengan API |
-| Impor CSV | Belum diimplementasikan | Implementasikan impor dan validasi data awal |
-| Pengujian penerimaan | Tes otomatis web inti tersedia; belum menggantikan uji semua 14 kriteria | Lakukan uji manual end-to-end dan lengkapi tes integrasi eksternal |
+## 13. Keterkaitan Dokumen Analisis dan UML
 
-Fitur tidak boleh diklaim terhubung ke layanan eksternal sebelum uji integrasinya berhasil.
+Dokumen analisis (Narasi Kasus, Use Case Scenario UC-01 sampai UC-13, Use Case Diagram, Activity Diagram Pelanggan, Kasir, Manajer, Peringatan Stok, Pengadaan dan Supplier, serta Class Diagram) merupakan satu rangkaian dengan sistem ini dan perlu konsisten dalam istilah. Berkas diagramnya belum ada di repositori; letakkan di `docs/uml` dan `docs/erd`.
 
-## 10. Referensi dan Bantuan
+- **Supplier** adalah pihak pemasok bahan baku. **Layanan Supplier (API)** adalah sistem eksternal penyedia data harga bahan yang diakses dengan API Key. API Key bukan aktor dan bukan use case.
+- Metode pembayaran Tunai atau QRIS hanya dicatat di sistem; penerimaan uang terjadi di luar sistem. Sistem tidak memakai Payment Gateway, jadi pastikan diagram tidak menggambarkannya.
+- Perhatikan bahwa fitur pengadaan lokal telah dihapus dari kode; samakan Activity Diagram Pengadaan dan Class Diagram dengan kondisi tersebut.
 
-| Sumber | Digunakan untuk | Keterangan |
-|---|---|---|
-| Dokumentasi Laravel | Backend, migration, model, controller, dan middleware | https://laravel.com/docs |
-| Dokumentasi MySQL | Database, query, dan relasi | https://dev.mysql.com/doc/ |
-| Dokumentasi Ionic | Pembuatan aplikasi pelanggan | https://ionicframework.com/docs |
-| Dokumentasi Capacitor | Build aplikasi Android | https://capacitorjs.com/docs |
-| Dokumentasi Composer | Pengelolaan dependensi PHP | https://getcomposer.org/doc/ |
-| Dokumentasi Git | Version control | https://git-scm.com/doc |
-| Dokumentasi GitHub | Repository dan pengelolaan source code | https://docs.github.com/ |
-| Asisten AI | Membantu memahami konsep, menyusun rencana, dan debugging | Jelaskan bagian yang benar-benar digunakan dan dipahami |
+## 14. Referensi dan Bantuan
 
-Seluruh kode yang digunakan harus dipahami, diperiksa, dan diuji oleh pengembang. Bantuan AI dan referensi lain dicatat secara jujur sesuai penggunaannya.
+| Alat / sumber | Dipakai untuk | Yang saya ubah dari hasilnya |
+| :-- | :-- | :-- |
+| Dokumentasi resmi Laravel 12 dan Tailwind CSS 4 | Routing, validasi, Blade, Vite, utility class | `[ISI]` |
+| Asisten AI (Claude) | Menyusun dan merapikan README ini dari pembacaan kode proyek | `[ISI: tulis apa yang kamu periksa atau ubah]` |
 
----
+## 15. Ringkasan Akhir
 
+**Web Kasir:** selesai. Kasir dapat membuat pesanan multi menu dengan validasi stok gabungan dan pemotongan stok sesuai resep dalam satu transaksi, mencatat pembayaran Tunai atau QRIS, mencetak struk (service 5% lalu pajak 10%, harga historis tersimpan), menggeser status secara berjenjang, membatalkan pesanan Baru dengan pengembalian stok, melihat daftar menu tanpa data resep atau biaya, dan mereset password pelanggan.
+
+**Web Manajer:** selesai. Manajer dapat mengelola menu, resep multi bahan, bahan baku dengan batas minimum, dan stok masuk, memantau bahan menipis dan catatan restok, melihat laporan penjualan, bahan menipis, serta HPP dan margin, dan menyinkronkan harga bahan dari layanan Supplier. Akses halaman Manajer dibatasi middleware.
+
+**Belum ada:** aplikasi Android Pelanggan dan REST API. Aplikasi tidak dibuat karena keterbatasan waktu; bila dikerjakan akan memakai **Ionic**.
