@@ -35,14 +35,6 @@ class BahanBaku extends Model
         );
     }
 
-    public function detailPembelian(): HasMany
-    {
-        return $this->hasMany(
-            DetailPembelianBahan::class,
-            'id_bahan',
-            'id_bahan'
-        );
-    }
 
     public function detailResep(): HasMany
 {

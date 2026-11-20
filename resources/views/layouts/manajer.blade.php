@@ -12,8 +12,6 @@
                 ['label' => 'Dashboard',            'route' => 'manajer.dashboard',          'aktif' => ['manajer.dashboard']],
                 ['label' => 'Kelola Menu',          'route' => 'manajer.menu.index',         'aktif' => ['manajer.menu.*']],
                 ['label' => 'Kelola Bahan Baku',    'route' => 'manajer.bahan-baku.index',   'aktif' => ['manajer.bahan-baku.*']],
-                ['label' => 'Pengadaan Bahan Baku', 'route' => 'manajer.pengadaan.index',    'aktif' => ['manajer.pengadaan.*']],
-                ['label' => 'Kelola Supplier',       'route' => 'manajer.supplier.index',     'aktif' => ['manajer.supplier.*']],
                 ['label' => 'Catat Stok Masuk',     'route' => 'manajer.stok-masuk',         'aktif' => ['manajer.stok-masuk']],
                 ['label' => 'Laporan',              'route' => 'manajer.laporan',            'aktif' => ['manajer.laporan']],
                 ['label' => 'Ganti Password',       'route' => 'manajer.password',           'aktif' => ['manajer.password']],

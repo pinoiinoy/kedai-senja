@@ -5,10 +5,8 @@ namespace Tests\Feature\Manajer;
 use App\Models\BahanBaku;
 use App\Models\Menu;
 use App\Models\Pesanan;
-use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ManagerOperationsTest extends TestCase
@@ -34,78 +32,6 @@ class ManagerOperationsTest extends TestCase
             'jenis_transaksi' => 'stok_masuk',
             'jumlah' => 12.5,
         ]);
-    }
-
-    public function test_purchase_order_receipt_updates_stock_price_and_status(): void
-    {
-        $this->actingAs(User::factory()->create(['role' => 'manajer']));
-        $supplier = Supplier::create([
-            'nama_supplier' => 'Supplier Uji',
-            'no_hp' => '081234567890',
-            'alamat' => 'Alamat uji',
-        ]);
-        $bahan = $this->createBahan(stock: 5);
-
-        $this->post(route('manajer.pengadaan.store'), [
-            'id_supplier' => $supplier->id_supplier,
-            'tanggal_pembelian' => '2026-11-17',
-            'catatan_pengajuan' => 'Restok mingguan',
-            'items' => [[
-                'id_bahan' => $bahan->id_bahan,
-                'jumlah_dipesan' => 20,
-                'harga_satuan' => 150,
-            ]],
-        ])->assertRedirect();
-
-        $poId = (int) DB::table('pembelian_bahan')->value('id_pembelian');
-        $this->post(route('manajer.pengadaan.terima', $poId))
-            ->assertRedirect(route('manajer.pengadaan.show', $poId));
-
-        $this->assertEquals(25, (float) $bahan->fresh()->stok);
-        $this->assertEquals(150, (float) $bahan->fresh()->harga_per_satuan);
-        $this->assertDatabaseHas('pembelian_bahan', [
-            'id_pembelian' => $poId,
-            'status_pembelian' => 'Barang diterima',
-            'total_pembelian' => 3000,
-        ]);
-        $this->assertDatabaseHas('riwayat_stok', [
-            'id_bahan' => $bahan->id_bahan,
-            'jenis_transaksi' => 'stok_masuk',
-            'jumlah' => 20,
-        ]);
-    }
-
-    public function test_returned_purchase_does_not_change_stock_and_cannot_be_received(): void
-    {
-        $this->actingAs(User::factory()->create(['role' => 'manajer']));
-        $supplier = Supplier::create([
-            'nama_supplier' => 'Supplier Retur',
-            'no_hp' => '081234567891',
-            'alamat' => 'Alamat uji',
-        ]);
-        $bahan = $this->createBahan(stock: 7);
-        $this->post(route('manajer.pengadaan.store'), [
-            'id_supplier' => $supplier->id_supplier,
-            'tanggal_pembelian' => '2026-11-17',
-            'items' => [[
-                'id_bahan' => $bahan->id_bahan,
-                'jumlah_dipesan' => 5,
-                'harga_satuan' => 120,
-            ]],
-        ])->assertRedirect();
-
-        $poId = (int) DB::table('pembelian_bahan')->value('id_pembelian');
-        $this->post(route('manajer.pengadaan.retur.proses', $poId))
-            ->assertRedirect(route('manajer.pengadaan.show', $poId));
-
-        $this->assertEquals(7, (float) $bahan->fresh()->stok);
-        $this->assertDatabaseHas('pembelian_bahan', [
-            'id_pembelian' => $poId,
-            'status_pembelian' => 'Diretur',
-        ]);
-        $this->post(route('manajer.pengadaan.terima', $poId))
-            ->assertSessionHasErrors('pembelian');
-        $this->assertEquals(7, (float) $bahan->fresh()->stok);
     }
 
     public function test_low_stock_note_is_persisted_and_notes_for_safe_stock_are_rejected(): void
@@ -229,44 +155,56 @@ class ManagerOperationsTest extends TestCase
         $this->assertSame('gram', $bahan->fresh()->satuan);
     }
 
-    public function test_supplier_can_be_created_and_duplicate_names_are_rejected_case_insensitively(): void
+    public function test_ingredient_below_recipe_portion_appears_in_low_stock_report_even_with_zero_minimum(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'manajer']));
-        $data = [
-            'nama_supplier' => 'Supplier Kopi',
-            'no_hp' => '081234567890',
-            'alamat' => 'Alamat supplier',
-        ];
+        $bahan = BahanBaku::create([
+            'nama_bahan' => 'Susu Uji',
+            'stok' => 300,
+            'satuan' => 'ml',
+            'batas_minimum' => 0,
+            'harga_per_satuan' => 18,
+        ]);
+        $menu = Menu::create([
+            'nama_menu' => 'Latte Uji',
+            'kategori' => 'Kopi',
+            'harga' => 25000,
+            'status_menu' => 'Tersedia',
+        ]);
+        $menu->resep()->create([])->detailResep()->create([
+            'id_bahan' => $bahan->id_bahan,
+            'jumlah_kebutuhan' => 150,
+            'satuan' => 'ml',
+        ]);
 
-        $this->post(route('manajer.supplier.store'), $data)
-            ->assertRedirect(route('manajer.supplier.index'));
-        $this->assertDatabaseCount('supplier', 1);
+        $this->get(route('manajer.laporan', ['tab' => 'menipis']))
+            ->assertOk()
+            ->assertDontSee('Susu Uji');
 
-        $this->from(route('manajer.supplier.create'))
-            ->post(route('manajer.supplier.store'), [
-                ...$data,
-                'nama_supplier' => ' supplier   KOPI ',
-            ])
-            ->assertSessionHasErrors('nama_supplier');
-        $this->assertDatabaseCount('supplier', 1);
+        $this->put(route('manajer.bahan-baku.update', $bahan->id_bahan), [
+            'nama_bahan' => 'Susu Uji',
+            'stok' => 100,
+            'satuan' => 'ml',
+            'batas_minimum' => 0,
+            'harga_per_satuan' => 18,
+        ])->assertRedirect(route('manajer.bahan-baku.index'));
+
+        $this->get(route('manajer.laporan', ['tab' => 'menipis']))
+            ->assertOk()
+            ->assertSee('Susu Uji')
+            ->assertSee('Tidak cukup untuk 1 porsi resep');
+        $this->get(route('manajer.dashboard'))
+            ->assertOk()
+            ->assertSee('Susu Uji');
     }
 
     public function test_manager_operation_pages_render_with_database_data(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'manajer']));
         $this->createBahan(stock: 2);
-        $supplier = Supplier::create([
-            'nama_supplier' => 'Supplier Halaman',
-            'no_hp' => '081234567892',
-            'alamat' => 'Alamat supplier',
-        ]);
 
         $this->get(route('manajer.dashboard'))->assertOk()->assertSee('Catatan Pengajuan Restok');
         $this->get(route('manajer.bahan-baku.index'))->assertOk()->assertSee('Biji Kopi Uji');
-        $this->get(route('manajer.pengadaan.index'))->assertOk();
-        $this->get(route('manajer.pengadaan.create'))->assertOk()->assertSee('Supplier Halaman');
-        $this->get(route('manajer.supplier.index'))->assertOk()->assertSee('Supplier Halaman');
-        $this->get(route('manajer.supplier.create'))->assertOk();
         $this->get(route('manajer.stok-masuk'))->assertOk()->assertSee('Riwayat Stok Masuk');
         $this->get(route('manajer.laporan'))->assertOk();
     }

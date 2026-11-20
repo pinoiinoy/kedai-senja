@@ -14,9 +14,7 @@ use App\Http\Controllers\Manajer\BahanBakuController;
 use App\Http\Controllers\Manajer\ResepController;
 use App\Http\Controllers\Manajer\CatatanRestokController;
 use App\Http\Controllers\Manajer\LaporanController;
-use App\Http\Controllers\Manajer\PengadaanController;
 use App\Http\Controllers\Manajer\StokMasukController;
-use App\Http\Controllers\Manajer\SupplierController;
 use App\Http\Controllers\Kasir\PesananController;
 use App\Http\Controllers\Kasir\ResetPasswordController;
 
@@ -149,37 +147,6 @@ Route::middleware(['auth', 'manajer'])
         // Sinkronisasi harga bahan baku dari API Supplier (Varian C)
         Route::post('/bahan-baku/sinkronisasi', [BahanBakuController::class, 'sinkronisasiHargaSupplier'])
             ->name('bahan-baku.sinkronisasi');
-
-        // Pengadaan bahan baku
-        Route::get('/pengadaan', [PengadaanController::class, 'index'])
-            ->name('pengadaan.index');
-
-        Route::get('/pengadaan/buat', [PengadaanController::class, 'create'])
-            ->name('pengadaan.create');
-
-        Route::post('/pengadaan', [PengadaanController::class, 'store'])
-            ->name('pengadaan.store');
-
-        Route::get('/pengadaan/{id}', [PengadaanController::class, 'show'])
-            ->whereNumber('id')
-            ->name('pengadaan.show');
-
-        Route::post('/pengadaan/{id}/terima', [PengadaanController::class, 'receive'])
-            ->whereNumber('id')
-            ->name('pengadaan.terima');
-
-        Route::get('/pengadaan/{id}/retur', [PengadaanController::class, 'showReturn'])
-            ->whereNumber('id')
-            ->name('pengadaan.retur');
-
-        Route::post('/pengadaan/{id}/retur', [PengadaanController::class, 'markReturned'])
-            ->whereNumber('id')
-            ->name('pengadaan.retur.proses');
-
-        Route::resource('/supplier', SupplierController::class)
-            ->except(['show'])
-            ->parameters(['supplier' => 'id'])
-            ->names('supplier');
 
         // Stok masuk
         Route::get('/stok-masuk', [StokMasukController::class, 'index'])
