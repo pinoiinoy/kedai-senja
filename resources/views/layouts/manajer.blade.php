@@ -12,6 +12,7 @@
                 ['label' => 'Dashboard',            'route' => 'manajer.dashboard',          'aktif' => ['manajer.dashboard']],
                 ['label' => 'Kelola Menu',          'route' => 'manajer.menu.index',         'aktif' => ['manajer.menu.*']],
                 ['label' => 'Kelola Bahan Baku',    'route' => 'manajer.bahan-baku.index',   'aktif' => ['manajer.bahan-baku.*']],
+                ['label' => 'Import Data Csv', 'route' => 'manajer.import.index', 'aktif' => ['manajer.import.*']],
                 ['label' => 'Catat Stok Masuk',     'route' => 'manajer.stok-masuk',         'aktif' => ['manajer.stok-masuk']],
                 ['label' => 'Laporan',              'route' => 'manajer.laporan',            'aktif' => ['manajer.laporan']],
                 ['label' => 'Ganti Password',       'route' => 'manajer.password',           'aktif' => ['manajer.password']],

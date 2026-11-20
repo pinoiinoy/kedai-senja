@@ -17,6 +17,7 @@ use App\Http\Controllers\Manajer\LaporanController;
 use App\Http\Controllers\Manajer\StokMasukController;
 use App\Http\Controllers\Kasir\PesananController;
 use App\Http\Controllers\Kasir\ResetPasswordController;
+use App\Http\Controllers\Manajer\ImportController;
 
 
 // Halaman utama
@@ -158,6 +159,15 @@ Route::middleware(['auth', 'manajer'])
         // Laporan
         Route::get('/laporan', [LaporanController::class, 'index'])
             ->name('laporan');
+
+        Route::get('/import', [ImportController::class, 'index'])
+            ->name('import.index');
+
+        Route::post('/import/preview', [ImportController::class, 'preview' ])
+            ->name('import.preview');
+
+        Route::post('/import/process', [ImportController::class, 'process'])
+            ->name('import.process');
 
 
         // Ganti password Manajer
