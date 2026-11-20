@@ -16,18 +16,13 @@ class DashboardController extends Controller
         $totalBahanBaku = BahanBaku::count();
 
         // Menghitung jumlah bahan baku yang stoknya menipis
-        $bahanMenipis = BahanBaku::whereColumn(
-            'stok',
-            '<=',
-            'batas_minimum'
-        )->count();
+        $bahanMenipis = BahanBaku::menipis()->count();
 
         // Mengambil daftar bahan baku yang stoknya menipis
-        $daftarBahanMenipis = BahanBaku::whereColumn(
-            'stok',
-            '<=',
-            'batas_minimum'
-        )->orderBy('nama_bahan')->get();
+        $daftarBahanMenipis = BahanBaku::menipis()
+            ->denganKebutuhanResep()
+            ->orderBy('nama_bahan')
+            ->get();
 
         $totalPesanan = Pesanan::count();
         $catatanRestok = CatatanRestok::with('bahanBaku')

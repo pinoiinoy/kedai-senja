@@ -51,12 +51,31 @@ class BahanBakuSeeder extends Seeder
             }
 
             $namaNormal = $this->normalisasiNamaBahan($bahan['nama_bahan']);
+            $faktor = $konversi[1];
+
+            // Batas minimum bersifat opsional di CSV; kosong dianggap 0.
+            $batasCsv = $bahan['batas_minimum'] ?? '';
+
+            if ($batasCsv !== '' && (!is_numeric($batasCsv) || (float) $batasCsv < 0)) {
+                throw new RuntimeException(
+                    "Batas minimum {$bahan['nama_bahan']} harus berupa angka >= 0."
+                );
+            }
+
+            $batasMinimum = $batasCsv === '' ? 0 : (float) $batasCsv * $faktor;
 
             if ($bahanTersimpan->has($namaNormal)) {
+                // Data lama: isi batas minimum hanya jika masih 0,
+                // supaya nilai yang sudah diatur manajer tidak tertimpa.
+                $lama = $bahanTersimpan->get($namaNormal);
+
+                if ((float) $lama->batas_minimum === 0.0 && $batasMinimum > 0) {
+                    $lama->update(['batas_minimum' => $batasMinimum]);
+                }
+
                 continue;
             }
 
-            $faktor = $konversi[1];
             $harga = $bahan['harga_per_satuan'] ?? '';
 
             if ($harga !== '' && !is_numeric($harga)) {
@@ -70,6 +89,7 @@ class BahanBakuSeeder extends Seeder
                 [
                     'stok' => (float) $bahan['stok_awal'] * $faktor,
                     'satuan' => $konversi[0],
+                    'batas_minimum' => $batasMinimum,
                     'harga_per_satuan' => $harga === '' ? 0 : (float) $harga / $faktor,
                     'harga_diperbarui_pada' => $harga === '' ? null : now(),
                 ]

@@ -25,9 +25,9 @@
     </div>
 
     <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
-        {{-- Kolom 1: tabel bahan stok <= batas minimum --}}
+        {{-- Kolom 1: tabel bahan menipis (stok <= batas minimum atau kurang untuk 1 porsi resep) --}}
         <div class="flex min-w-0 flex-1 flex-col gap-3">
-            <p class="text-[13px] font-semibold">Bahan stok &lt;= batas minimum</p>
+            <p class="text-[13px] font-semibold">Bahan menipis (stok &lt;= batas minimum atau tidak cukup untuk 1 porsi resep)</p>
 
             <div class="overflow-hidden rounded-lg border border-[#e0dad4] bg-white">
                 <table class="w-full text-left text-xs">
@@ -45,7 +45,7 @@
                                 <td class="px-3.5 py-[11px]">{{ $bahan->nama_bahan }}</td>
                                 <td class="px-3.5 py-[11px]">{{ rtrim(rtrim(number_format($bahan->stok, 2, ',', '.'), '0'), ',') }} {{ $bahan->satuan }}</td>
                                 <td class="px-3.5 py-[11px]">{{ rtrim(rtrim(number_format($bahan->batas_minimum, 2, ',', '.'), '0'), ',') }} {{ $bahan->satuan }}</td>
-                                <td class="px-3.5 py-[11px] text-[#c0392b]">Menipis</td>
+                                <td class="px-3.5 py-[11px] text-[#c0392b]">{{ $bahan->alasanMenipis() ?? 'Menipis' }}</td>
                             </tr>
                         @empty
                             <tr>

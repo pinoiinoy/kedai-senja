@@ -38,8 +38,8 @@ class LaporanController extends Controller
                 ->orderBy('nama_menu')
                 ->get();
         } elseif ($tab === 'menipis') {
-            $bahanMenipis = BahanBaku::query()
-                ->whereColumn('stok', '<=', 'batas_minimum')
+            $bahanMenipis = BahanBaku::menipis()
+                ->denganKebutuhanResep()
                 ->orderBy('nama_bahan')
                 ->get();
         } else {

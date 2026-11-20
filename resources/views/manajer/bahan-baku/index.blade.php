@@ -40,8 +40,9 @@
                         <td class="px-3.5 py-[11px]">{{ $bahan->batas_minimum }}</td>
                         <td class="px-3.5 py-[11px]">Rp {{ number_format($bahan->harga_per_satuan, 2, ',', '.') }}</td>
                         <td class="px-3.5 py-[11px]">
-                            @if ($bahan->stok <= $bahan->batas_minimum)
+                            @if ($bahan->isMenipis())
                                 <span class="text-[#c0392b]">Menipis</span>
+                                <span class="block text-[10px] text-[#7d736c]">{{ $bahan->alasanMenipis() }}</span>
                             @else
                                 <span>Aman</span>
                             @endif

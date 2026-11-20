@@ -56,10 +56,10 @@
                             <td class="px-3.5 py-[11px]">{{ $bahan->nama_bahan }}</td>
                             <td class="px-3.5 py-[11px]">{{ number_format($bahan->stok, 2, ',', '.') }} {{ $bahan->satuan }}</td>
                             <td class="px-3.5 py-[11px]">{{ number_format($bahan->batas_minimum, 2, ',', '.') }} {{ $bahan->satuan }}</td>
-                            <td class="px-3.5 py-[11px] text-[#c0392b]">Menipis</td>
+                            <td class="px-3.5 py-[11px] text-[#c0392b]">{{ $bahan->alasanMenipis() ?? 'Menipis' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="px-3.5 py-[11px] text-[#7d736c]">Semua stok bahan berada di atas batas minimum.</td></tr>
+                        <tr><td colspan="4" class="px-3.5 py-[11px] text-[#7d736c]">Semua stok bahan aman (di atas batas minimum dan cukup untuk resep).</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -84,6 +84,6 @@
                 </tbody>
             </table>
         </div>
-        <p class="text-xs text-[#7d736c]">HPP dihitung dari resep dan harga per satuan bahan terakhir yang tersimpan. Perbarui harga pada data bahan atau penerimaan PO; integrasi Supplier API belum tersedia.</p>
+        <p class="text-xs text-[#7d736c]">HPP dihitung dari resep dan harga per satuan bahan terakhir yang tersimpan. Perbarui harga pada data bahan atau lewat tombol Sinkronisasi Harga Supplier di halaman Kelola Bahan Baku.</p>
     @endif
 @endsection

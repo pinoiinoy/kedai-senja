@@ -24,7 +24,7 @@ class CatatanRestokController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($validated['id_bahan']);
 
-            if ((float) $bahan->stok > (float) $bahan->batas_minimum) {
+            if (!$bahan->isMenipis()) {
                 throw ValidationException::withMessages([
                     'id_bahan' => 'Catatan restok hanya dapat dibuat untuk bahan yang stoknya menipis.',
                 ]);

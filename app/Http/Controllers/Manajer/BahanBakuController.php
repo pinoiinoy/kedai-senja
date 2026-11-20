@@ -15,9 +15,11 @@ use Illuminate\Validation\ValidationException;
 
 class BahanBakuController extends Controller
 {
-    public function index()
+        public function index()
     {
-        $bahanBaku = BahanBaku::orderBy('id_bahan', 'desc')->get();
+        $bahanBaku = BahanBaku::denganKebutuhanResep()
+            ->orderBy('id_bahan', 'desc')
+            ->get();
 
         return view('manajer.bahan-baku.index', compact('bahanBaku'));
     }

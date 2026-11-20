@@ -1,4 +1,3 @@
-
 @extends('layouts.kasir')
 
 @section('title', 'Buat Pesanan')
@@ -153,7 +152,7 @@
             const keranjangElement = document.getElementById('keranjang');
             const inputItems = document.getElementById('input-items');
             const formPesanan = document.getElementById('form-pesanan');
-            const tombolSimpan = document.getElementById('tombol-simpan-pesanan');
+            const tombolSimpan = document.getElementById('tombol-buat-pesanan');
 
             const subtotalElement = document.getElementById('subtotal');
             const serviceElement = document.getElementById('service');
@@ -181,7 +180,10 @@
             function renderKeranjang() {
                 keranjangElement.innerHTML = '';
                 inputItems.innerHTML = '';
-                tombolSimpan.disabled = keranjang.size === 0;
+
+                if (tombolSimpan) {
+                    tombolSimpan.disabled = keranjang.size === 0;
+                }
 
                 if (keranjang.size === 0) {
                     keranjangElement.innerHTML = `
