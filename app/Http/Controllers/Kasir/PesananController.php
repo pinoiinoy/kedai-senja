@@ -513,7 +513,7 @@ class PesananController extends Controller
 
     public function showPayment(int $id)
     {
-        $pesanan = Pesanan::with(['detailPesanan', 'pembayaran'])->findOrFail($id);
+       $pesanan = Pesanan::with(['detailPesanan', 'pembayaran.kasir'])->findOrFail($id);
 
         return view('kasir.pesanan.pembayaran', compact('pesanan'));
     }

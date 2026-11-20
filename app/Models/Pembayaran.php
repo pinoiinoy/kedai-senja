@@ -31,4 +31,9 @@ class Pembayaran extends Model
     {
         return $this->belongsTo(Pesanan::class, 'id_pesanan', 'id_pesanan');
     }
+
+    public function kasir(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'id_kasir', 'id');
+    }
 }

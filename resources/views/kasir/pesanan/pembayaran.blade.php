@@ -4,8 +4,8 @@
 @section('heading', 'Pembayaran Pesanan #' . str_pad($pesanan->id_pesanan, 4, '0', STR_PAD_LEFT))
 
 @section('content')
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div class="flex min-w-0 flex-1 flex-col">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start print:block">
+        <div class="flex min-w-0 flex-1 flex-col print:hidden">
             <x-ui.card class="gap-3">
                 @if ($errors->any())
                     <div role="alert" class="text-sm text-[#c0392b]">
@@ -50,23 +50,76 @@
             </x-ui.card>
         </div>
 
-        <div class="flex min-w-0 flex-1 flex-col">
-            <x-ui.card class="gap-3">
-                <p class="text-[13px] font-semibold">Struk</p>
-                <div class="flex gap-2 text-xs"><p class="flex-1">#{{ str_pad($pesanan->id_pesanan, 4, '0', STR_PAD_LEFT) }} / Meja {{ $pesanan->nomor_meja }}</p><p>{{ $pesanan->pembayaran?->status ?? 'Menunggu' }}</p></div>
-                @foreach ($pesanan->detailPesanan as $detail)
-                    <div class="flex gap-2 text-[13px]"><p class="flex-1">{{ $detail->jumlah }}x {{ $detail->nama_menu }}</p><p>Rp {{ number_format($detail->subtotal, 0, ',', '.') }}</p></div>
-                @endforeach
-                <div class="flex gap-2 text-[13px] text-[#7d736c]"><p class="flex-1">Subtotal</p><p>Rp {{ number_format($pesanan->subtotal, 0, ',', '.') }}</p></div>
-                <div class="flex gap-2 text-[13px] text-[#7d736c]"><p class="flex-1">Service 5%</p><p>Rp {{ number_format($pesanan->biaya_layanan, 0, ',', '.') }}</p></div>
-                <div class="flex gap-2 text-[13px] text-[#7d736c]"><p class="flex-1">Pajak 10% (subtotal + service)</p><p>Rp {{ number_format($pesanan->pajak, 0, ',', '.') }}</p></div>
-                <div class="flex gap-2 text-[13px] font-semibold"><p class="flex-1">Total</p><p>Rp {{ number_format($pesanan->total, 0, ',', '.') }}</p></div>
-                @if ($pesanan->pembayaran?->status === 'Lunas')
-                    <x-ui.button type="button" variant="secondary" class="w-full" onclick="window.print()">Cetak Struk</x-ui.button>
-                @else
+        <div class="flex min-w-0 flex-1 flex-col print:block">
+            @if ($pesanan->pembayaran?->status === 'Lunas')
+                @php
+                    $rp = fn ($n) => number_format($n, 0, ',', '.');
+                    $noStruk = str_pad($pesanan->id_pesanan, 4, '0', STR_PAD_LEFT);
+                @endphp
+
+                {{-- STRUK: hanya bagian ini yang ikut tercetak --}}
+                <div
+                    id="struk"
+                    class="mx-auto w-full max-w-[320px] rounded-[10px] border border-[#e0dad4] bg-white p-4 font-mono text-[12px] leading-snug text-black print:mx-0 print:w-[80mm] print:max-w-[80mm] print:rounded-none print:border-0 print:p-[4mm]"
+                >
+                    <div class="text-center">
+                        
+                        <p class="text-[15px] font-bold tracking-wide">KEDAI KOPI SENJA</p>
+                        {{-- Tambahkan alamat / no. telp kedai di sini bila ada --}}
+                    </div>
+
+                    <hr class="my-2 border-t border-dashed border-black">
+
+                    <div class="flex justify-between gap-2"><span>No. Pesanan</span><span>#{{ $noStruk }}</span></div>
+                    <div class="flex justify-between gap-2"><span>Meja</span><span>{{ $pesanan->nomor_meja }}</span></div>
+                    <div class="flex justify-between gap-2"><span>Tanggal</span><span>{{ $pesanan->pembayaran->dibayar_pada?->format('d/m/Y H:i') }}</span></div>
+                    @if ($pesanan->pembayaran->kasir)
+                        <div class="flex justify-between gap-2"><span>Kasir</span><span>{{ $pesanan->pembayaran->kasir->name }}</span></div>
+                    @endif
+
+                    <hr class="my-2 border-t border-dashed border-black">
+
+                    @foreach ($pesanan->detailPesanan as $detail)
+                        <div class="mb-1.5">
+                            <p>{{ $detail->nama_menu }}</p>
+                            <div class="flex justify-between gap-2">
+                                <span>&nbsp;&nbsp;{{ $detail->jumlah }} x {{ $rp($detail->harga_satuan) }}</span>
+                                <span>{{ $rp($detail->subtotal) }}</span>
+                            </div>
+                        </div>
+                    @endforeach
+
+                    <hr class="my-2 border-t border-dashed border-black">
+
+                    <div class="flex justify-between gap-2"><span>Subtotal</span><span>{{ $rp($pesanan->subtotal) }}</span></div>
+                    <div class="flex justify-between gap-2"><span>Service 5%</span><span>{{ $rp($pesanan->biaya_layanan) }}</span></div>
+                    <div class="flex justify-between gap-2"><span>Pajak 10%</span><span>{{ $rp($pesanan->pajak) }}</span></div>
+                    <div class="mt-1 flex justify-between gap-2 border-t border-black pt-1 text-[14px] font-bold">
+                        <span>TOTAL</span><span>{{ $rp($pesanan->total) }}</span>
+                    </div>
+
+                    <hr class="my-2 border-t border-dashed border-black">
+
+                    @if ($pesanan->metode_pembayaran === 'Tunai')
+                        <div class="flex justify-between gap-2"><span>Tunai</span><span>{{ $rp($pesanan->pembayaran->uang_diterima) }}</span></div>
+                        <div class="flex justify-between gap-2"><span>Kembalian</span><span>{{ $rp($pesanan->pembayaran->kembalian) }}</span></div>
+                    @else
+                        <div class="flex justify-between gap-2"><span>Metode</span><span>{{ $pesanan->metode_pembayaran }}</span></div>
+                    @endif
+
+                    <hr class="my-2 border-t border-dashed border-black">
+
+                    <p class="text-center font-bold">*** LUNAS ***</p>
+                    <p class="mt-1 text-center">Terima kasih atas kunjungan Anda!</p>
+                </div>
+
+                <x-ui.button type="button" variant="secondary" class="mx-auto mt-3 w-full max-w-[320px] print:hidden" onclick="window.print()">Cetak Struk</x-ui.button>
+            @else
+                <x-ui.card class="gap-3 print:hidden">
+                    <p class="text-[13px] font-semibold">Struk</p>
                     <p class="text-xs text-[#7d736c]">Struk pembayaran tersedia setelah pembayaran lunas.</p>
-                @endif
-            </x-ui.card>
+                </x-ui.card>
+            @endif
         </div>
     </div>
 @endsection

@@ -1,5 +1,5 @@
 {{-- Sidebar sesuai desain Figma. Variabel: $brand, $items = [['label','route','aktif'=>[pola route]]] --}}
-<aside class="flex min-h-screen w-[220px] shrink-0 flex-col gap-1.5 border-r border-[#e0dad4] bg-white p-4">
+<aside class="print:hidden flex min-h-screen w-[220px] shrink-0 flex-col gap-1.5 border-r border-[#e0dad4] bg-white p-4">
     <p class="text-sm font-semibold text-[#261e1a]">{{ $brand }}</p>
 
     @foreach ($items as $item)
