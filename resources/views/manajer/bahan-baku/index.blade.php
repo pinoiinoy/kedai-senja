@@ -38,7 +38,12 @@
                         <td class="px-3.5 py-[11px]">{{ $bahan->satuan }}</td>
                         <td class="px-3.5 py-[11px]">{{ $bahan->stok }}</td>
                         <td class="px-3.5 py-[11px]">{{ $bahan->batas_minimum }}</td>
-                        <td class="px-3.5 py-[11px]">Rp {{ number_format($bahan->harga_per_satuan, 2, ',', '.') }}</td>
+                        <td class="px-3.5 py-[11px]">
+                            Rp {{ number_format($bahan->harga_per_satuan, 2, ',', '.') }}
+                            @if ($bahan->harga_diperbarui_pada)
+                                <span class="block text-[10px] text-[#7d736c]">Diperbarui {{ $bahan->harga_diperbarui_pada->format('d/m/Y') }}</span>
+                            @endif
+                        </td>
                         <td class="px-3.5 py-[11px]">
                             @if ($bahan->isMenipis())
                                 <span class="text-[#c0392b]">Menipis</span>
