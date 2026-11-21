@@ -8,9 +8,7 @@
 
 <div class="flex flex-col gap-4">
 
-    {{-- =====================================
-         RINGKASAN HASIL IMPORT
-    ====================================== --}}
+   
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 
@@ -50,9 +48,7 @@
     </div>
 
 
-    {{-- =====================================
-         INFORMASI PEMERIKSAAN
-    ====================================== --}}
+    
 
     <div class="rounded-lg border border-[#e0dad4] bg-white p-4">
 
@@ -69,9 +65,7 @@
     </div>
 
 
-    {{-- =====================================
-         TABEL HASIL PREVIEW
-    ====================================== --}}
+   
 
     <div class="overflow-x-auto rounded-lg border border-[#e0dad4] bg-white">
 
@@ -158,9 +152,6 @@
                     </tr>
 
 
-                    {{-- =====================================
-                         DETAIL KESALAHAN
-                    ====================================== --}}
 
                     @if (!empty($row['errors']))
 
@@ -197,9 +188,7 @@
     </div>
 
 
-    {{-- =====================================
-         KETERANGAN STATUS
-    ====================================== --}}
+    
 
     <div class="rounded-lg border border-[#e0dad4] bg-white p-4">
 
@@ -240,9 +229,7 @@
     </div>
 
 
-    {{-- =====================================
-         TOMBOL KEMBALI
-    ====================================== --}}
+    
 
     <div class="flex justify-end">
 
