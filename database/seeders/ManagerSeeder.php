@@ -8,9 +8,7 @@ use Illuminate\Database\Seeder;
 
 class ManagerSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
+   
     public function run(): void
     {
         $manager = User::firstOrNew([

@@ -33,7 +33,7 @@ trait MembacaCsv
                 );
             }
 
-            // Membersihkan header dan BOM UTF-8
+            
             $header = array_map(
                 fn ($kolom) => trim(
                     preg_replace('/^\xEF\xBB\xBF/', '', (string) $kolom)
@@ -47,7 +47,7 @@ trait MembacaCsv
             while (($kolom = fgetcsv($handle, 0, ',', '"', '\\')) !== false) {
                 $nomorBaris++;
 
-                // Melewati baris kosong
+              
                 if ($kolom === [null] || $kolom === []) {
                     continue;
                 }
