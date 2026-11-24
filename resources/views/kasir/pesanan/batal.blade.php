@@ -14,10 +14,10 @@
         @endif
 
         <p class="text-[15px] font-semibold">Batalkan pesanan ini?</p>
-        <p class="text-xs">Pesanan harus berstatus Baru dan belum dibayar. Stok bahan dikembalikan sesuai pemakaian yang dicatat saat pesanan dibuat.</p>
+        <p class="text-xs">Pesanan hanya dapat dibatalkan saat berstatus Baru. Stok bahan dikembalikan sesuai pemakaian yang dicatat saat pesanan dibuat.</p>
 
         <div class="flex gap-2">
-            @if ($pesanan->status === 'Baru' && $pesanan->pembayaran?->status !== 'Lunas')
+            @if ($pesanan->status === 'Baru')
                 <form method="POST" action="{{ route('kasir.pesanan.batal.proses', $pesanan->id_pesanan) }}">
                     @csrf
                     <x-ui.button type="submit" variant="danger">Ya, Batalkan</x-ui.button>

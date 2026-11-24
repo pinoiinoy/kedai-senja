@@ -73,18 +73,18 @@ class PesananControllerTest extends TestCase
         [$pesanan] = $this->createOrder();
 
         $this->put(route('kasir.pesanan.status', $pesanan->id_pesanan), [
-            'status' => 'Siap diambil',
+            'status' => 'Selesai',
         ])->assertSessionHasErrors('status');
         $this->assertSame('Baru', $pesanan->fresh()->status);
 
-        foreach (['Diproses', 'Siap diambil', 'Selesai'] as $status) {
+        foreach (['Diproses', 'Selesai'] as $status) {
             $this->put(route('kasir.pesanan.status', $pesanan->id_pesanan), [
                 'status' => $status,
             ])->assertRedirect(route('kasir.pesanan.show', $pesanan->id_pesanan));
         }
 
         $this->assertSame('Selesai', $pesanan->fresh()->status);
-        $this->assertDatabaseCount('log_status_pesanan', 4);
+        $this->assertDatabaseCount('log_status_pesanan', 3);
     }
 
     public function test_cancellation_restores_the_original_recipe_usage_once(): void
@@ -107,6 +107,38 @@ class PesananControllerTest extends TestCase
         $this->post(route('kasir.pesanan.batal.proses', $pesanan->id_pesanan))
             ->assertSessionHasErrors('pesanan');
         $this->assertEquals(50, (float) $bahan->fresh()->stok);
+    }
+
+    public function test_new_order_can_be_cancelled_even_when_payment_is_recorded(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'kasir']));
+        [$pesanan, $bahan] = $this->createOrder();
+
+        $this->post(route('kasir.pesanan.pembayaran.proses', $pesanan->id_pesanan), [
+            'uang_diterima' => 50000,
+        ]);
+
+        $this->post(route('kasir.pesanan.batal.proses', $pesanan->id_pesanan))
+            ->assertRedirect(route('kasir.pesanan.show', $pesanan->id_pesanan));
+
+        $this->assertSame('Dibatalkan', $pesanan->fresh()->status);
+        $this->assertEquals(50, (float) $bahan->fresh()->stok);
+    }
+
+    public function test_processed_order_cannot_be_cancelled(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'kasir']));
+        [$pesanan, $bahan] = $this->createOrder();
+
+        $this->put(route('kasir.pesanan.status', $pesanan->id_pesanan), [
+            'status' => 'Diproses',
+        ]);
+
+        $this->post(route('kasir.pesanan.batal.proses', $pesanan->id_pesanan))
+            ->assertSessionHasErrors('pesanan');
+
+        $this->assertSame('Diproses', $pesanan->fresh()->status);
+        $this->assertEquals(30, (float) $bahan->fresh()->stok);
     }
 
     public function test_cash_payment_rejects_short_payment_and_records_change_when_paid(): void
@@ -151,10 +183,10 @@ class PesananControllerTest extends TestCase
             ->assertSee('Rp 46.200')
             ->assertSee('Log perubahan status');
 
-        $this->get(route('kasir.pesanan.pembayaran', $pesanan->id_pesanan))
-            ->assertOk()
-            ->assertSee('Menu Uji')
-            ->assertSee('Struk pembayaran tersedia setelah pembayaran lunas.');
+       $this->get(route('kasir.pesanan.pembayaran', $pesanan->id_pesanan))
+           ->assertOk()
+           ->assertSee('Rp 46.200')
+           ->assertSee('Struk pembayaran tersedia setelah pembayaran lunas.');
         $this->get(route('kasir.pesanan.batal', $pesanan->id_pesanan))
             ->assertOk()
             ->assertSee('Stok bahan dikembalikan');

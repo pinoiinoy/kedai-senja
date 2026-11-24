@@ -406,7 +406,7 @@ class PesananController extends Controller
     public function updateStatus(Request $request, int $id)
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:Diproses,Siap diambil,Selesai'],
+            'status' => ['required', 'in:Diproses,Selesai'],
         ]);
 
         DB::transaction(function () use ($validated, $id): void {
@@ -416,8 +416,7 @@ class PesananController extends Controller
 
             $nextStatus = [
                 'Baru' => 'Diproses',
-                'Diproses' => 'Siap diambil',
-                'Siap diambil' => 'Selesai',
+                'Diproses' => 'Selesai',
             ][$pesanan->status] ?? null;
 
             if ($nextStatus !== $validated['status']) {
@@ -459,12 +458,6 @@ class PesananController extends Controller
             if ($pesanan->status !== 'Baru') {
                 throw ValidationException::withMessages([
                     'pesanan' => 'Pesanan hanya dapat dibatalkan saat statusnya Baru.',
-                ]);
-            }
-
-            if ($pesanan->pembayaran?->status === 'Lunas') {
-                throw ValidationException::withMessages([
-                    'pesanan' => 'Pesanan sudah dibayar. Pengembalian dana harus diselesaikan sebelum pesanan dibatalkan.',
                 ]);
             }
 

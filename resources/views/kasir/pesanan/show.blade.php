@@ -49,13 +49,6 @@
                     <form method="POST" action="{{ route('kasir.pesanan.status', $pesanan->id_pesanan) }}">
                         @csrf
                         @method('PUT')
-                        <input type="hidden" name="status" value="Siap diambil">
-                        <x-ui.button type="submit">Siap diambil</x-ui.button>
-                    </form>
-                @elseif ($pesanan->status === 'Siap diambil')
-                    <form method="POST" action="{{ route('kasir.pesanan.status', $pesanan->id_pesanan) }}">
-                        @csrf
-                        @method('PUT')
                         <input type="hidden" name="status" value="Selesai">
                         <x-ui.button type="submit">Pesanan selesai</x-ui.button>
                     </form>
