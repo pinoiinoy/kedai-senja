@@ -59,7 +59,7 @@ Tailwind CSS 4 dipakai **tanpa `tailwind.config.js`**; konfigurasi ada di dalam 
 | `public/build/assets/app-*.css` | Hasil build (`npm run build`); tidak ikut di Git |
 
 Class Tailwind ditulis langsung di berkas Blade pada folder berikut:
-4
+
 | Letak | Isi |
 | :-- | :-- |
 | `resources/views/layouts/` | `kasir`, `manajer`, `staf-auth`, `partials/sidebar` |
@@ -77,9 +77,9 @@ Catatan: `app.css` mengatur font tema Instrument Sans, tetapi layout Kasir dan M
 1. Login di `/login`, lalu diarahkan ke dashboard Kasir yang menampilkan daftar pesanan per status.
 2. Buka **Buat Pesanan**, pilih menu dan jumlah, pilih nomor meja (1-10) dan metode pembayaran (Tunai atau QRIS).
 3. Sistem memeriksa resep dan stok gabungan. Bila bahan kurang, pesanan ditolak beserta pesan bahan yang kurang. Bila cukup, pesanan berstatus **Baru** tersimpan dan stok terpotong sesuai resep.
-4. Di halaman detail, Kasir menggeser status satu tahap: Baru → Diproses → Siap diambil → Selesai.
+4. Di halaman detail, Kasir menggeser status satu tahap: Baru → Diproses → Selesai (tidak boleh loncat).
 5. Kasir mencatat pembayaran (Tunai: uang diterima dan kembalian; QRIS: dikonfirmasi manual), lalu mencetak struk.
-6. Pesanan hanya bisa **dibatalkan** saat berstatus Baru dan belum lunas; stok dikembalikan.
+6. Pesanan hanya bisa **dibatalkan** oleh Kasir saat berstatus Baru; stok dikembalikan. Status pembayaran tidak memengaruhi pembatalan. Setelah Diproses, pesanan tidak bisa dibatalkan.
 7. Bila pelanggan lupa password, Kasir membuka **Reset Password Pelanggan**, memasukkan nomor HP, dan menyampaikan password sementara yang tampil satu kali.
 
 ### Alur Manajer
@@ -102,7 +102,7 @@ Catatan: `app.css` mengatur font tema Instrument Sans, tetapi layout Kasir dan M
 | Validasi stok | Kebutuhan bahan dijumlahkan antar item; ditolak bila kurang; menu tanpa resep atau nonaktif tidak bisa dipesan |
 | Struk | Subtotal, service 5%, pajak 10% dihitung setelah service, total; harga satuan disalin ke detail pesanan sehingga struk lama tidak berubah |
 | Status berjenjang | Hanya maju satu tahap; setiap perubahan tercatat di log |
-| Pembatalan | Hanya saat Baru dan belum lunas; stok kembali |
+| Pembatalan | Hanya saat Baru dan hanya oleh Kasir; stok kembali; setelah Diproses tidak bisa dibatalkan |
 | Pembayaran | Tunai dengan kembalian; QRIS dikonfirmasi manual |
 | Daftar menu | Status Aktif, Habis, Tidak Aktif; tanpa resep, HPP, margin |
 | Reset password pelanggan | Password sementara acak, wajib diganti pelanggan saat login berikutnya |
@@ -119,7 +119,7 @@ Catatan: `app.css` mengatur font tema Instrument Sans, tetapi layout Kasir dan M
 | Kelola resep | Satu menu satu resep, multi bahan |
 | Catat stok masuk | Menambah stok dan menyimpan riwayat |
 | Laporan | Penjualan per menu, bahan menipis, HPP dan margin per menu |
-| Hak akses | Halaman Manajer ditolak (403) untuk peran lain, termasuk lewat alamat langsung; Manajer tidak membuat pesanan |
+| Hak akses | Halaman Manajer ditolak (403) untuk peran lain, termasuk lewat alamat langsung; Manajer tidak membuat pesanan, tidak mengubah statusnya, dan tidak membatalkannya (403) |
 | Ganti password | Minimal 8 karakter |
 
 ## 6. Cara Menjalankan Server
@@ -196,14 +196,15 @@ Seeder data demo hanya mengatur **stok Susu UHT menjadi 300 ml (0,3 liter)**. Se
 | Biaya | Service 5% dari subtotal; pajak 10% dari (subtotal + service); keduanya dibulatkan ke rupiah |
 | Perhitungan stok | Dihitung dalam bilangan bulat (per seperseratus) agar tidak terjadi galat pecahan; pesanan disimpan dalam transaksi dengan penguncian baris |
 | Bahan menipis | Stok ≤ batas minimum, atau stok kurang dari takaran satu porsi pada resep |
-| Status pesanan | Baru → Diproses → Siap diambil → Selesai; batal hanya dari Baru dan belum lunas |
+| Status pesanan | Baru → Diproses → Selesai; tidak boleh loncat |
+| Pembatalan pesanan | Hanya oleh Kasir dan hanya saat status Baru; stok kembali. Status pembayaran hanya dicatat dan tidak memengaruhi pembatalan, karena penerimaan uang terjadi di luar sistem. Setelah Diproses tidak dapat dibatalkan |
 | Pembayaran | Hanya dicatat; penerimaan uang terjadi di luar sistem; QRIS dikonfirmasi manual tanpa Payment Gateway |
 | Penghapusan data | Menu berresep atau berriwayat pesanan tidak dihapus; gunakan status Tidak Tersedia |
 | Tabel Supplier / pengadaan | Fitur pengadaan dan tabel supplier lokal dihapus (migrasi `drop_pengadaan_and_supplier_tables`); Supplier hanya diakses sebagai layanan harga |
 
 ## 11. Lembar Self-Check
 
-Klaim di bawah mencerminkan kondisi proyek per 20 November 2026.
+Klaim di bawah mencerminkan kondisi proyek per 24 November 2026.
 
 | No | Butir penerimaan | Klaim (Ya/Tidak) | Langkah uji singkat |
 | :-: | :-- | :-: | :-- |
@@ -212,7 +213,7 @@ Klaim di bawah mencerminkan kondisi proyek per 20 November 2026.
 | 3 | Pesanan dengan beberapa item; stok berkurang sesuai resep × jumlah porsi; menu tanpa resep atau nonaktif tidak dapat dipesan | Ya | Kasir buat pesanan 2 menu, bandingkan stok sebelum dan sesudah; menu tanpa resep atau nonaktif tampil tidak tersedia |
 | 4 | Pesanan ditolak bila bahan tidak cukup, kebutuhan gabungan antar item dihitung benar **(butir inti)** | Ya | Setelah DemoStokSeeder (Susu UHT 300 ml), pesan beberapa menu berbahan susu hingga total kebutuhan melebihi 300 ml; pesanan ditolak dan stok tidak berubah |
 | 5 | Menu otomatis berstatus Habis bila bahan tidak cukup untuk 1 porsi | Ya | Kurangi stok satu bahan di bawah takaran satu porsi; menu tampil Habis di Daftar Menu Kasir |
-| 6 | Status pesanan berjenjang, loncat ditolak; batal hanya saat Baru, hanya oleh Kasir, dan stok kembali | Ya | Coba loncat status (ditolak); batalkan pesanan Baru dan cek stok kembali; pesanan Diproses tidak bisa dibatalkan. Catatan: ada tahap tambahan "Siap diambil" |
+| 6 | Status pesanan berjenjang, loncat ditolak; batal hanya saat Baru, hanya oleh Kasir, dan stok kembali | Ya | Coba loncat status (ditolak); batalkan pesanan Baru dan cek stok kembali; pesanan Baru yang sudah dicatat lunas tetap bisa dibatalkan; pesanan Diproses tidak bisa dibatalkan; login Manajer lalu buka halaman ubah status atau batal (403) |
 | 7 | Struk: subtotal, service 5%, pajak 10% (urutan benar), total; struk lama tidak berubah bila harga jual menu diubah **(butir inti)** | Ya | Buat pesanan, cek struk; ubah harga menu di Manajer; struk lama tetap |
 | 8 | HPP dan margin per menu dari resep | Ya | Manajer: Laporan, tab Margin per Menu |
 | 9 | Laporan penjualan per menu, bahan menipis, margin per menu; hak akses sesuai peran | Ya | Buka tiga tab laporan; login Kasir lalu akses `/manajer/laporan` (403); Kasir tidak melihat resep, HPP, margin; Manajer tidak punya halaman buat pesanan |
@@ -237,7 +238,6 @@ Klaim di bawah mencerminkan kondisi proyek per 20 November 2026.
 - Aplikasi Android Pelanggan dan REST API tidak dibuat (keterbatasan waktu), sehingga butir 12 sampai 14 tidak terpenuhi.
 - Integrasi Supplier: pesan peringatan saat layanan gagal dan tanggal pembaruan harga belum ditampilkan di halaman, dan belum diuji terhadap layanan asli.
 - Batas minimum awal hasil impor tidak selalu 0 karena membaca kolom `batas_minimum` di `bahan.csv`.
-- Pesanan berstatus "Siap diambil" tidak muncul di tab dashboard Kasir (tab hanya Baru, Diproses, Selesai, Dibatalkan).
 - `.env.example` belum memuat `LAYANAN_URL` dan `LAYANAN_API_KEY`; `DatabaseSeeder` belum memanggil `KasirSeeder` dan `DemoStokSeeder` (dijalankan terpisah).
 - ERD dan diagram UML belum ada di folder `docs/`.
 - Struk hanya lewat cetak browser; QRIS hanya dicatat manual.
