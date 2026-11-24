@@ -16,7 +16,7 @@ Masalah utama klien adalah pesanan yang masih ditulis di kertas (sering tertukar
 
 **Web Kasir** dipakai untuk membuat pesanan multi item, mencatat pembayaran Tunai atau QRIS, mencetak struk, menggeser status pesanan, membatalkan pesanan, melihat daftar menu, dan mereset password pelanggan. Saat pesanan disimpan, sistem menghitung kebutuhan bahan gabungan dari seluruh item, menolak pesanan bila stok kurang, lalu memotong stok sesuai resep dalam satu transaksi database.
 
-**Web Manajer** dipakai untuk mengelola menu, resep, bahan baku, dan stok masuk, memantau bahan menipis lewat dashboard, serta melihat laporan penjualan per menu, bahan menipis, serta HPP dan margin per menu. Harga bahan diperbarui lewat layanan Supplier eksternal memakai API dan API Key.
+**Web Manajer** dipakai untuk mengelola menu, resep, bahan baku, dan stok masuk, memantau bahan menipis lewat dashboard, serta melihat laporan penjualan per menu, import csv seperti (bahan,menu,resep), bahan menipis, serta HPP dan margin per menu. Harga bahan diperbarui lewat layanan Supplier eksternal memakai API dan API Key.
 
 > **Peran eksternal:** Supplier merupakan pihak pemasok bahan baku, sedangkan Layanan Supplier (API) merupakan layanan eksternal untuk memperoleh data harga bahan. Keduanya bukan pengguna internal yang login ke aplikasi.
 
@@ -59,7 +59,7 @@ Tailwind CSS 4 dipakai **tanpa `tailwind.config.js`**; konfigurasi ada di dalam 
 | `public/build/assets/app-*.css` | Hasil build (`npm run build`); tidak ikut di Git |
 
 Class Tailwind ditulis langsung di berkas Blade pada folder berikut:
-
+4
 | Letak | Isi |
 | :-- | :-- |
 | `resources/views/layouts/` | `kasir`, `manajer`, `staf-auth`, `partials/sidebar` |
@@ -255,8 +255,8 @@ Dokumen analisis (Narasi Kasus, Use Case Scenario UC-01 sampai UC-13, Use Case D
 
 | Alat / sumber | Dipakai untuk | Yang saya ubah dari hasilnya |
 | :-- | :-- | :-- |
-| Dokumentasi resmi Laravel 12 dan Tailwind CSS 4 | Routing, validasi, Blade, Vite, utility class | `[ISI]` |
-| Asisten AI (Claude) | Menyusun dan merapikan README ini dari pembacaan kode proyek | `[ISI: tulis apa yang kamu periksa atau ubah]` |
+| Memberi code yg saya tidak paham| Logika coding yang benar | Tidak saya ubah hanya minta penjelasan|
+| Asisten AI (Claude) | Menyusun dan merapikan README ini dari pembacaan kode proyek | Beberapa penjelasan yg tidak sesuai |
 
 ## 15. Ringkasan Akhir
 
