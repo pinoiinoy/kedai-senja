@@ -60,7 +60,7 @@
                 {{-- STRUK: hanya bagian ini yang ikut tercetak --}}
                 <div
                     id="struk"
-                    class="mx-auto w-full max-w-[320px] rounded-[10px] border border-[#e0dad4] bg-white p-4 font-mono text-[12px] leading-snug text-black print:mx-0 print:w-[80mm] print:max-w-[80mm] print:rounded-none print:border-0 print:p-[4mm]"
+                    class="mx-auto w-full max-w-[320px] rounded-[10px] border border-[#e0dad4] bg-white p-4 font-mono text-[12px] leading-snug text-black print:mx-auto print:w-[100mm] print:max-w-[100mm] print:rounded-none print:border-0 print:p-[4mm]"
                 >
                     <div class="text-center">
                         
