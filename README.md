@@ -174,8 +174,8 @@ Password di atas hanya untuk keperluan uji. Data pelanggan contoh (mis. `0812345
 | Tampilan (Blade) | `resources/views/` |
 | CSS Tailwind | `resources/css/app.css` |
 | Pengujian | `tests/Feature/` |
-| ERD | `/docs/erd` (belum ditambahkan) |
-| Diagram UML | `/docs/uml` (belum ditambahkan) |
+| ERD | `docs/erd/` (`erd.png`) |
+| Diagram UML | `docs/uml/` (class diagram, use case diagram, activity diagram 01-07, skenario use case)|
 | File APK | `/apk` (tidak ada) |
 
 Perintah menjalankan seeder data demo: `php artisan db:seed --class=DemoStokSeeder`
@@ -239,13 +239,12 @@ Klaim di bawah mencerminkan kondisi proyek per 24 November 2026.
 - Integrasi Supplier: pesan peringatan saat layanan gagal dan tanggal pembaruan harga belum ditampilkan di halaman, dan belum diuji terhadap layanan asli.
 - Batas minimum awal hasil impor tidak selalu 0 karena membaca kolom `batas_minimum` di `bahan.csv`.
 - `.env.example` belum memuat `LAYANAN_URL` dan `LAYANAN_API_KEY`; `DatabaseSeeder` belum memanggil `KasirSeeder` dan `DemoStokSeeder` (dijalankan terpisah).
-- ERD dan diagram UML belum ada di folder `docs/`.
 - Struk hanya lewat cetak browser; QRIS hanya dicatat manual.
 - Seluruh fitur opsional belum dikerjakan.
 
 ## 13. Keterkaitan Dokumen Analisis dan UML
 
-Dokumen analisis (Narasi Kasus, Use Case Scenario UC-01 sampai UC-13, Use Case Diagram, Activity Diagram Pelanggan, Kasir, Manajer, Peringatan Stok, Pengadaan dan Supplier, serta Class Diagram) merupakan satu rangkaian dengan sistem ini dan perlu konsisten dalam istilah. Berkas diagramnya belum ada di repositori; letakkan di `docs/uml` dan `docs/erd`.
+Dokumen analisis (Narasi Kasus, Use Case Scenario UC-01 sampai UC-13, Use Case Diagram, Activity Diagram Pelanggan, Kasir, Manajer, Peringatan Stok, Pengadaan dan Supplier, serta Class Diagram) merupakan satu rangkaian dengan sistem ini dan perlu konsisten dalam istilah. Berkas diagram ada di docs/uml dan docs/erd.
 
 - **Supplier** adalah pihak pemasok bahan baku. **Layanan Supplier (API)** adalah sistem eksternal penyedia data harga bahan yang diakses dengan API Key. API Key bukan aktor dan bukan use case.
 - Metode pembayaran Tunai atau QRIS hanya dicatat di sistem; penerimaan uang terjadi di luar sistem. Sistem tidak memakai Payment Gateway, jadi pastikan diagram tidak menggambarkannya.
