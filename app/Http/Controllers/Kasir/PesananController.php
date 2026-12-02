@@ -25,50 +25,54 @@ class PesananController extends Controller
             ->map(function (Menu $menu): array {
                 $details = $menu->resep?->detailResep;
 
-                $tersedia = $menu->status_menu === 'Tersedia'
-                    && $details
-                    && $details->isNotEmpty();
+                // $large = false untuk Reguler, true untuk Large
+                $cek = function (bool $large) use ($menu, $details): bool {
+                    if ($menu->status_menu !== 'Tersedia' || !$details || $details->isEmpty()) {
+                        return false;
+                    }
 
-                if ($tersedia) {
                     foreach ($details->groupBy('id_bahan') as $requirements) {
                         $bahan = $requirements->first()?->bahanBaku;
 
                         if (!$bahan) {
-                            $tersedia = false;
-                            break;
+                            return false;
                         }
 
                         foreach ($requirements as $requirement) {
                             if (
                                 strtolower(trim((string) $requirement->satuan))
-                                !== strtolower(trim((string) $bahan->satuan))
+                                    !== strtolower(trim((string) $bahan->satuan))
                                 || trim((string) $bahan->satuan) === ''
                             ) {
-                                $tersedia = false;
-                                break 2;
+                                return false;
                             }
                         }
 
                         $kebutuhan = $requirements->sum(
-                            fn ($detail) => (int) round(
-                                (float) $detail->jumlah_kebutuhan * 100
+                            fn ($detail) => Pesanan::takaranHundredths(
+                                $detail->jumlah_kebutuhan,
+                                $detail->satuan,
+                                $large
                             )
                         );
 
                         $stok = (int) round((float) $bahan->stok * 100);
 
                         if ($kebutuhan <= 0 || $stok < $kebutuhan) {
-                            $tersedia = false;
-                            break;
+                            return false;
                         }
                     }
-                }
+
+                    return true;
+                };
 
                 return [
                     'id' => $menu->id_menu,
                     'nama' => $menu->nama_menu,
+                    'kategori' => $menu->kategori,
                     'harga' => (float) $menu->harga,
-                    'tersedia' => $tersedia,
+                    'tersedia' => $cek(false),
+                    'tersedia_large' => $menu->kategori === 'Minuman' && $cek(true),
                 ];
             });
 
@@ -82,13 +86,17 @@ class PesananController extends Controller
                     return null;
                 }
 
-                return ['id' => $id, 'jumlah' => $jumlah];
+                $ukuran = ($item['ukuran'] ?? 'Reguler') === 'Large' ? 'Large' : 'Reguler';
+
+                return ['id' => $id, 'jumlah' => $jumlah, 'ukuran' => $ukuran];
             })
             ->filter()
             ->values()
             ->all();
 
-        return view('kasir.pesanan.create', compact('menus', 'previousItems'));
+        $happyHour = Pesanan::happyHourAktif();
+
+        return view('kasir.pesanan.create', compact('menus', 'previousItems', 'happyHour'));
     }
 
     public function store(Request $request)
@@ -96,12 +104,8 @@ class PesananController extends Controller
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*' => ['required', 'array'],
-            'items.*.id_menu' => [
-                'required',
-                'integer',
-                'distinct',
-                'exists:menu,id_menu',
-            ],
+            'items.*.id_menu' => ['required', 'integer', 'exists:menu,id_menu'],
+            'items.*.ukuran' => ['nullable', 'in:Reguler,Large'],
             'items.*.jumlah' => ['required', 'integer', 'min:1'],
             'nomor_meja' => ['required', 'integer', 'between:1,10'],
             'metode_pembayaran' => ['required', 'in:Tunai,QRIS'],
@@ -109,8 +113,8 @@ class PesananController extends Controller
             'items.required' => 'Pilih minimal satu menu untuk dipesan.',
             'items.min' => 'Pilih minimal satu menu untuk dipesan.',
             'items.*.id_menu.required' => 'Menu pesanan harus dipilih.',
-            'items.*.id_menu.distinct' => 'Menu yang sama tidak boleh dikirim lebih dari sekali.',
             'items.*.id_menu.exists' => 'Salah satu menu sudah tidak tersedia.',
+            'items.*.ukuran.in' => 'Ukuran harus Reguler atau Large.',
             'items.*.jumlah.required' => 'Jumlah setiap menu harus diisi.',
             'items.*.jumlah.integer' => 'Jumlah menu harus berupa bilangan bulat.',
             'items.*.jumlah.min' => 'Jumlah menu minimal satu.',
@@ -121,10 +125,18 @@ class PesananController extends Controller
         ]);
 
         $pesanan = DB::transaction(function () use ($validated) {
+            // Menu + ukuran yang sama digabung menjadi satu baris
             $items = collect($validated['items'])
                 ->map(fn (array $item): array => [
                     'id_menu' => (int) $item['id_menu'],
+                    'ukuran' => $item['ukuran'] ?? 'Reguler',
                     'jumlah' => (int) $item['jumlah'],
+                ])
+                ->groupBy(fn (array $item): string => $item['id_menu'] . '|' . $item['ukuran'])
+                ->map(fn ($group): array => [
+                    'id_menu' => $group->first()['id_menu'],
+                    'ukuran' => $group->first()['ukuran'],
+                    'jumlah' => $group->sum('jumlah'),
                 ])
                 ->values();
 
@@ -195,6 +207,12 @@ class PesananController extends Controller
                     ]);
                 }
 
+                if ($item['ukuran'] === 'Large' && $menu->kategori !== 'Minuman') {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.ukuran" => "Ukuran Large hanya untuk kategori Minuman ({$menu->nama_menu}).",
+                    ]);
+                }
+
                 $recipe = $recipes->get($menu->id_menu);
 
                 $details = $recipe
@@ -229,8 +247,11 @@ class PesananController extends Controller
                         ]);
                     }
 
-                    $perServingHundredths = (int) round(
-                        (float) $detail->jumlah_kebutuhan * 100
+                    // Large: takaran g dan ml dikali 1,5; pcs tidak berubah
+                    $perServingHundredths = Pesanan::takaranHundredths(
+                        $detail->jumlah_kebutuhan,
+                        $detail->satuan,
+                        $item['ukuran'] === 'Large'
                     );
 
                     if ($perServingHundredths <= 0) {
@@ -282,13 +303,16 @@ class PesananController extends Controller
                 ]);
             }
 
+            $happyHour = Pesanan::happyHourAktif();
             $detailRows = [];
             $subtotal = 0.0;
+            $totalDiskon = 0.0;
             $maximumMoney = 9999999999.99;
 
             foreach ($items as $index => $item) {
                 $menu = $menus->get($item['id_menu']);
-                $hargaSatuan = (float) $menu->harga;
+                $hargaSatuan = (float) $menu->harga
+                    + ($item['ukuran'] === 'Large' ? Pesanan::TAMBAHAN_HARGA_LARGE : 0);
                 $subtotalDetail = round($hargaSatuan * $item['jumlah'], 2);
 
                 if (
@@ -301,20 +325,30 @@ class PesananController extends Controller
                     ]);
                 }
 
+                // Happy hour: diskon 20% hanya untuk kategori Minuman
+                $diskonDetail = ($happyHour && $menu->kategori === 'Minuman')
+                    ? round($subtotalDetail * 0.20, 2)
+                    : 0.0;
+
                 $subtotal = round($subtotal + $subtotalDetail, 2);
+                $totalDiskon = round($totalDiskon + $diskonDetail, 2);
 
                 $detailRows[] = [
                     'id_menu' => $menu->id_menu,
                     'nama_menu' => $menu->nama_menu,
+                    'ukuran' => $item['ukuran'],
                     'harga_satuan' => $hargaSatuan,
                     'jumlah' => $item['jumlah'],
                     'subtotal' => $subtotalDetail,
+                    'diskon' => $diskonDetail,
                 ];
             }
 
-            $biayaLayanan = round($subtotal * 0.05);
-            $pajak = round(($subtotal + $biayaLayanan) * 0.10);
-            $total = $subtotal + $biayaLayanan + $pajak;
+            // Service dan pajak dihitung dari subtotal SETELAH diskon
+            $subtotalSetelahDiskon = $subtotal - $totalDiskon;
+            $biayaLayanan = round($subtotalSetelahDiskon * 0.05);
+            $pajak = round(($subtotalSetelahDiskon + $biayaLayanan) * 0.10);
+            $total = $subtotalSetelahDiskon + $biayaLayanan + $pajak;
 
             if (!is_finite($total) || $total > $maximumMoney) {
                 throw ValidationException::withMessages([
@@ -328,6 +362,7 @@ class PesananController extends Controller
                 'metode_pembayaran' => $validated['metode_pembayaran'],
                 'status' => 'Baru',
                 'subtotal' => $subtotal,
+                'diskon' => $totalDiskon,
                 'biaya_layanan' => $biayaLayanan,
                 'pajak' => $pajak,
                 'total' => $total,

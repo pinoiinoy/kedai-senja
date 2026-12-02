@@ -9,23 +9,47 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pesanan extends Model
 {
-    // Nama tabel
+    
     protected $table = 'pesanan';
 
-    // Primary key
+    
     protected $primaryKey = 'id_pesanan';
 
-    // Kolom yang boleh diisi
+    
     protected $fillable = [
         'id_user',
         'nomor_meja',
         'metode_pembayaran',
         'status',
         'subtotal',
+        'diskon',
         'biaya_layanan',
         'pajak',
         'total',
     ];
+
+    public const TAMBAHAN_HARGA_LARGE = 5000;
+
+
+public static function happyHourAktif(?\Carbon\CarbonInterface $waktu = null): bool
+{
+    $waktu ??= now();
+
+    return $waktu->hour >= 14 && $waktu->hour < 16;
+}
+
+
+public static function takaranHundredths(float|string $jumlah, ?string $satuan, bool $large): int
+{
+    $nilai = (int) round((float) $jumlah * 100);
+    $satuan = strtolower(trim((string) $satuan));
+
+    if ($large && in_array($satuan, ['g', 'ml'], true)) {
+        $nilai = (int) round($nilai * 1.5);
+    }
+
+    return $nilai;
+}
 
   
     public function user(): BelongsTo

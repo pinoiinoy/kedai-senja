@@ -15,9 +15,11 @@ protected $fillable = [
         'id_pesanan',
         'id_menu',
         'nama_menu',
+        'ukuran',
         'harga_satuan',
         'jumlah',
         'subtotal',
+        'diskon',
     ];
 
     public function pesanan(): BelongsTo

@@ -4,6 +4,12 @@
 @section('heading', 'Buat Pesanan')
 
 @section('content')
+    @if ($happyHour)
+        <p class="rounded-lg border border-[#e0dad4] bg-[#fff8f5] px-3 py-2.5 text-[13px] font-semibold text-[#6f4424]">
+            Happy hour aktif (14.00 - 16.00): diskon 20% untuk kategori Minuman.
+        </p>
+    @endif
+
     <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
 
         {{-- Kolom 1: daftar menu --}}
@@ -28,13 +34,27 @@
                         </p>
 
                         @if ($m['tersedia'])
-                            <button
-                                type="button"
-                                data-add-menu="{{ $m['id'] }}"
-                                class="cursor-pointer font-semibold text-[#6f4424] hover:underline"
-                            >
-                                + Tambah
-                            </button>
+                            <div class="flex gap-3">
+                                <button
+                                    type="button"
+                                    data-add-menu="{{ $m['id'] }}"
+                                    data-ukuran="Reguler"
+                                    class="cursor-pointer font-semibold text-[#6f4424] hover:underline"
+                                >
+                                    + Tambah
+                                </button>
+
+                                @if ($m['tersedia_large'])
+                                    <button
+                                        type="button"
+                                        data-add-menu="{{ $m['id'] }}"
+                                        data-ukuran="Large"
+                                        class="cursor-pointer font-semibold text-[#6f4424] hover:underline"
+                                    >
+                                        + Large (+Rp5.000)
+                                    </button>
+                                @endif
+                            </div>
                         @else
                             <p class="text-[#7d736c]">Tidak dapat dipilih</p>
                         @endif
@@ -78,7 +98,7 @@
                         </div>
                     @endif
 
-                    {{-- Tempat menyimpan data menu dan jumlah --}}
+                    {{-- Tempat menyimpan data menu, ukuran, dan jumlah --}}
                     <div id="input-items"></div>
 
                     <x-ui.field label="Nomor Meja (1 - 10)" name="nomor_meja">
@@ -114,13 +134,20 @@
                             <p id="subtotal">Rp 0</p>
                         </div>
 
+                        @if ($happyHour)
+                            <div class="flex gap-2 text-[#7d736c]">
+                                <p class="flex-1">Diskon happy hour 20% (Minuman)</p>
+                                <p id="diskon">- Rp 0</p>
+                            </div>
+                        @endif
+
                         <div class="flex gap-2 text-[#7d736c]">
                             <p class="flex-1">Service 5%</p>
                             <p id="service">Rp 0</p>
                         </div>
 
                         <div class="flex gap-2 text-[#7d736c]">
-                            <p class="flex-1">Pajak 10% (subtotal + service)</p>
+                            <p class="flex-1">Pajak 10% (setelah diskon + service)</p>
                             <p id="pajak">Rp 0</p>
                         </div>
 
@@ -146,8 +173,10 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const menus = @json($menus);
-            const keranjang = new Map();
+            const happyHour = @json($happyHour);
             const previousItems = @json($previousItems);
+            const TAMBAHAN_LARGE = 5000;
+            const keranjang = new Map();
 
             const keranjangElement = document.getElementById('keranjang');
             const inputItems = document.getElementById('input-items');
@@ -155,27 +184,68 @@
             const tombolSimpan = document.getElementById('tombol-buat-pesanan');
 
             const subtotalElement = document.getElementById('subtotal');
+            const diskonElement = document.getElementById('diskon'); // null kalau bukan happy hour
             const serviceElement = document.getElementById('service');
             const pajakElement = document.getElementById('pajak');
             const totalElement = document.getElementById('total');
-
-            previousItems.forEach(({ id, jumlah }) => {
-                const menu = menus.find(item => Number(item.id) === Number(id));
-
-                if (menu) {
-                    keranjang.set(Number(id), {
-                        nama: menu.nama,
-                        harga: Number(menu.harga),
-                        jumlah: Number(jumlah)
-                    });
-                }
-            });
 
             const formatRupiah = (angka) => {
                 return 'Rp ' + new Intl.NumberFormat('id-ID', {
                     maximumFractionDigits: 0
                 }).format(angka);
             };
+
+            // Kunci keranjang = menu + ukuran, jadi Latte Reguler dan Latte Large terpisah
+            const kunci = (id, ukuran) => `${id}-${ukuran}`;
+
+            function tambahKeKeranjang(menu, ukuran, jumlah = 1) {
+                const k = kunci(menu.id, ukuran);
+
+                if (keranjang.has(k)) {
+                    keranjang.get(k).jumlah += jumlah;
+                    return;
+                }
+
+                keranjang.set(k, {
+                    id: Number(menu.id),
+                    nama: menu.nama,
+                    kategori: menu.kategori,
+                    ukuran: ukuran,
+                    harga: Number(menu.harga) + (ukuran === 'Large' ? TAMBAHAN_LARGE : 0),
+                    jumlah: jumlah
+                });
+            }
+
+            previousItems.forEach(({ id, jumlah, ukuran }) => {
+                const menu = menus.find(item => Number(item.id) === Number(id));
+
+                if (menu) {
+                    tambahKeKeranjang(menu, ukuran === 'Large' ? 'Large' : 'Reguler', Number(jumlah));
+                }
+            });
+
+            function buatTombol(teks, kelas, aksi) {
+                const tombol = document.createElement('button');
+                tombol.type = 'button';
+                tombol.textContent = teks;
+                tombol.className = kelas;
+                tombol.addEventListener('click', aksi);
+                return tombol;
+            }
+
+            function ubahJumlah(k, perubahan) {
+                const item = keranjang.get(k);
+
+                if (!item) return;
+
+                item.jumlah += perubahan;
+
+                if (item.jumlah <= 0) {
+                    keranjang.delete(k);
+                }
+
+                renderKeranjang();
+            }
 
             function renderKeranjang() {
                 keranjangElement.innerHTML = '';
@@ -194,17 +264,23 @@
                 }
 
                 let subtotal = 0;
+                let diskon = 0;
 
-                keranjang.forEach((item, id) => {
+                keranjang.forEach((item, k) => {
                     const jumlahHarga = item.harga * item.jumlah;
                     subtotal += jumlahHarga;
+
+                    // Happy hour: diskon 20% hanya untuk kategori Minuman
+                    if (happyHour && item.kategori === 'Minuman') {
+                        diskon += Math.round(jumlahHarga * 0.20);
+                    }
 
                     const baris = document.createElement('div');
                     baris.className = 'flex flex-col gap-2 border-b border-[#e0dad4] pb-3';
 
                     const nama = document.createElement('p');
                     nama.className = 'text-[13px] font-semibold';
-                    nama.textContent = item.nama;
+                    nama.textContent = item.nama + (item.ukuran === 'Large' ? ' (Large)' : '');
 
                     const bagianBawah = document.createElement('div');
                     bagianBawah.className = 'flex items-center gap-2 text-xs';
@@ -213,60 +289,47 @@
                     harga.className = 'flex-1 text-[#7d736c]';
                     harga.textContent = formatRupiah(jumlahHarga);
 
-                    const tombolKurang = document.createElement('button');
-                    tombolKurang.type = 'button';
-                    tombolKurang.textContent = '−';
-                    tombolKurang.className = 'rounded border border-[#e0dad4] px-2 py-1';
-                    tombolKurang.addEventListener('click', () => ubahJumlah(id, -1));
-
                     const jumlah = document.createElement('span');
                     jumlah.textContent = item.jumlah;
 
-                    const tombolTambah = document.createElement('button');
-                    tombolTambah.type = 'button';
-                    tombolTambah.textContent = '+';
-                    tombolTambah.className = 'rounded border border-[#e0dad4] px-2 py-1';
-                    tombolTambah.addEventListener('click', () => ubahJumlah(id, 1));
-
-                    const tombolHapus = document.createElement('button');
-                    tombolHapus.type = 'button';
-                    tombolHapus.textContent = 'Hapus';
-                    tombolHapus.className = 'font-semibold text-[#c0392b]';
-                    tombolHapus.addEventListener('click', () => {
-                        keranjang.delete(id);
-                        renderKeranjang();
-                    });
-
                     bagianBawah.append(
                         harga,
-                        tombolKurang,
+                        buatTombol('−', 'rounded border border-[#e0dad4] px-2 py-1', () => ubahJumlah(k, -1)),
                         jumlah,
-                        tombolTambah,
-                        tombolHapus
+                        buatTombol('+', 'rounded border border-[#e0dad4] px-2 py-1', () => ubahJumlah(k, 1)),
+                        buatTombol('Hapus', 'font-semibold text-[#c0392b]', () => {
+                            keranjang.delete(k);
+                            renderKeranjang();
+                        })
                     );
 
                     baris.append(nama, bagianBawah);
                     keranjangElement.appendChild(baris);
 
                     // Input tersembunyi untuk dikirim ke controller nanti.
-                    const inputId = document.createElement('input');
-                    inputId.type = 'hidden';
-                    inputId.name = `items[${id}][id_menu]`;
-                    inputId.value = id;
-
-                    const inputJumlah = document.createElement('input');
-                    inputJumlah.type = 'hidden';
-                    inputJumlah.name = `items[${id}][jumlah]`;
-                    inputJumlah.value = item.jumlah;
-
-                    inputItems.append(inputId, inputJumlah);
+                    [
+                        ['id_menu', item.id],
+                        ['ukuran', item.ukuran],
+                        ['jumlah', item.jumlah]
+                    ].forEach(([field, nilai]) => {
+                        const input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = `items[${k}][${field}]`;
+                        input.value = nilai;
+                        inputItems.appendChild(input);
+                    });
                 });
 
-                const biayaLayanan = Math.round(subtotal * 0.05);
-                const pajak = Math.round((subtotal + biayaLayanan) * 0.10);
-                const total = subtotal + biayaLayanan + pajak;
+                // Service dan pajak dihitung dari subtotal setelah diskon
+                const setelahDiskon = subtotal - diskon;
+                const biayaLayanan = Math.round(setelahDiskon * 0.05);
+                const pajak = Math.round((setelahDiskon + biayaLayanan) * 0.10);
+                const total = setelahDiskon + biayaLayanan + pajak;
 
                 subtotalElement.textContent = formatRupiah(subtotal);
+                if (diskonElement) {
+                    diskonElement.textContent = '- ' + formatRupiah(diskon);
+                }
                 serviceElement.textContent = formatRupiah(biayaLayanan);
                 pajakElement.textContent = formatRupiah(pajak);
                 totalElement.textContent = formatRupiah(total);
@@ -278,38 +341,17 @@
                 }
             });
 
-            function ubahJumlah(id, perubahan) {
-                const item = keranjang.get(id);
-
-                if (!item) return;
-
-                item.jumlah += perubahan;
-
-                if (item.jumlah <= 0) {
-                    keranjang.delete(id);
-                }
-
-                renderKeranjang();
-            }
-
-            // Tombol + Tambah pada daftar menu.
+            // Tombol "+ Tambah" dan "+ Large" pada daftar menu.
             document.querySelectorAll('[data-add-menu]').forEach(tombol => {
                 tombol.addEventListener('click', function () {
                     const id = Number(this.dataset.addMenu);
+                    const ukuran = this.dataset.ukuran === 'Large' ? 'Large' : 'Reguler';
                     const menu = menus.find(item => Number(item.id) === id);
 
                     if (!menu || !menu.tersedia) return;
+                    if (ukuran === 'Large' && !menu.tersedia_large) return;
 
-                    if (keranjang.has(id)) {
-                        keranjang.get(id).jumlah++;
-                    } else {
-                        keranjang.set(id, {
-                            nama: menu.nama,
-                            harga: Number(menu.harga),
-                            jumlah: 1
-                        });
-                    }
-
+                    tambahKeKeranjang(menu, ukuran);
                     renderKeranjang();
                 });
             });

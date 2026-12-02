@@ -81,7 +81,7 @@
 
                     @foreach ($pesanan->detailPesanan as $detail)
                         <div class="mb-1.5">
-                            <p>{{ $detail->nama_menu }}</p>
+                            <p>{{ $detail->nama_menu }}{{ $detail->ukuran === 'Large' ? ' (Large)' : '' }}</p>
                             <div class="flex justify-between gap-2">
                                 <span>&nbsp;&nbsp;{{ $detail->jumlah }} x {{ $rp($detail->harga_satuan) }}</span>
                                 <span>{{ $rp($detail->subtotal) }}</span>
@@ -92,6 +92,9 @@
                     <hr class="my-2 border-t border-dashed border-black">
 
                     <div class="flex justify-between gap-2"><span>Subtotal</span><span>{{ $rp($pesanan->subtotal) }}</span></div>
+                    @if ($pesanan->diskon > 0)
+                        <div class="flex justify-between gap-2"><span>Diskon Happy Hour</span><span>-{{ $rp($pesanan->diskon) }}</span></div>
+                    @endif
                     <div class="flex justify-between gap-2"><span>Service 5%</span><span>{{ $rp($pesanan->biaya_layanan) }}</span></div>
                     <div class="flex justify-between gap-2"><span>Pajak 10%</span><span>{{ $rp($pesanan->pajak) }}</span></div>
                     <div class="mt-1 flex justify-between gap-2 border-t border-black pt-1 text-[14px] font-bold">

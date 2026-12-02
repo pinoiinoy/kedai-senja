@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BahanBaku;
 use App\Models\DetailPesanan;
 use App\Models\Menu;
+use App\Models\Pesanan; // O4
 use Illuminate\Http\Request;
 
 class LaporanController extends Controller
@@ -13,7 +14,7 @@ class LaporanController extends Controller
     public function index(Request $request)
     {
         $validated = $request->validate([
-            'tab' => ['nullable', 'in:penjualan,menipis,margin'],
+            'tab' => ['nullable', 'in:penjualan,menipis,margin,jam'], // O4: tambah "jam"
             'dari' => ['nullable', 'date'],
             'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
         ]);
@@ -25,10 +26,12 @@ class LaporanController extends Controller
         $penjualan = collect();
         $bahanMenipis = collect();
         $marginMenu = collect();
+        $jamRamai = collect(); // O4
 
         if ($tab === 'penjualan') {
             $penjualan = DetailPesanan::query()
-                ->selectRaw('nama_menu, SUM(jumlah) as jumlah_terjual, SUM(subtotal) as total_penjualan')
+                // 2f: total penjualan dihitung setelah diskon happy hour
+                ->selectRaw('nama_menu, SUM(jumlah) as jumlah_terjual, SUM(subtotal - diskon) as total_penjualan')
                 ->whereHas('pesanan', function ($query) use ($dari, $sampai): void {
                     $query->whereNotIn('status', ['Dibatalkan'])
                         ->whereDate('created_at', '>=', $dari)
@@ -37,6 +40,22 @@ class LaporanController extends Controller
                 ->groupBy('nama_menu')
                 ->orderBy('nama_menu')
                 ->get();
+        } elseif ($tab === 'jam') {
+            // O4: jumlah pesanan per jam (pesanan dibatalkan tidak dihitung)
+            $perJam = Pesanan::query()
+                ->where('status', '!=', 'Dibatalkan')
+                ->whereDate('created_at', '>=', $dari)
+                ->whereDate('created_at', '<=', $sampai)
+                ->pluck('created_at')
+                ->countBy(fn ($waktu) => (int) $waktu->format('G'));
+
+            $jamRamai = collect(range(0, 23))
+                ->map(fn (int $jam): array => [
+                    'jam' => $jam,
+                    'jumlah' => $perJam->get($jam, 0),
+                ])
+                ->filter(fn (array $row): bool => $row['jumlah'] > 0)
+                ->values();
         } elseif ($tab === 'menipis') {
             $bahanMenipis = BahanBaku::menipis()
                 ->denganKebutuhanResep()
@@ -80,7 +99,8 @@ class LaporanController extends Controller
             'sampai',
             'penjualan',
             'bahanMenipis',
-            'marginMenu'
+            'marginMenu',
+            'jamRamai' // O4
         ));
     }
 }

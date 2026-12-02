@@ -18,13 +18,16 @@
                 <div class="flex gap-2 font-semibold"><p class="flex-1">Meja</p><p>{{ $pesanan->nomor_meja }}</p></div>
                 @foreach ($pesanan->detailPesanan as $detail)
                     <div class="flex gap-2">
-                        <p class="flex-1">{{ $detail->jumlah }}x {{ $detail->nama_menu }}</p>
+                        <p class="flex-1">{{ $detail->jumlah }}x {{ $detail->nama_menu }}{{ $detail->ukuran === 'Large' ? ' (Large)' : '' }}</p>
                         <p>Rp {{ number_format($detail->subtotal, 0, ',', '.') }}</p>
                     </div>
                 @endforeach
                 <div class="flex gap-2 text-[#7d736c]"><p class="flex-1">Subtotal</p><p>Rp {{ number_format($pesanan->subtotal, 0, ',', '.') }}</p></div>
+                @if ($pesanan->diskon > 0)
+                    <div class="flex gap-2 text-[#7d736c]"><p class="flex-1">Diskon happy hour 20%</p><p>- Rp {{ number_format($pesanan->diskon, 0, ',', '.') }}</p></div>
+                @endif
                 <div class="flex gap-2 text-[#7d736c]"><p class="flex-1">Service 5%</p><p>Rp {{ number_format($pesanan->biaya_layanan, 0, ',', '.') }}</p></div>
-                <div class="flex gap-2 text-[#7d736c]"><p class="flex-1">Pajak 10% (subtotal + service)</p><p>Rp {{ number_format($pesanan->pajak, 0, ',', '.') }}</p></div>
+                <div class="flex gap-2 text-[#7d736c]"><p class="flex-1">Pajak 10% (setelah diskon + service)</p><p>Rp {{ number_format($pesanan->pajak, 0, ',', '.') }}</p></div>
                 <div class="flex gap-2 font-semibold"><p class="flex-1">Total</p><p>Rp {{ number_format($pesanan->total, 0, ',', '.') }}</p></div>
             </x-ui.card>
         </div>
